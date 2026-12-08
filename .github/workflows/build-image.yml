@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: ./scripts/run-tests.sh
+      - run: bash scripts/run-tests.sh
 
   build-image:
     needs: validate
@@ -31,7 +31,7 @@ jobs:
       - name: Pin base image digest (fails if the tag does not resolve)
         id: pin
         run: |
-          ./scripts/resolve-base.sh
+          bash scripts/resolve-base.sh
           echo "base_ref=$(cat build/image/base-image.lock)" >> "$GITHUB_OUTPUT"
       - name: Build OCI image
         run: |
@@ -90,7 +90,7 @@ jobs:
       - name: Boot in QEMU (UEFI) and run checks as the standard user
         run: |
           chmod 600 ci_key
-          BOOT_TIMEOUT=1500 ./scripts/boot-test.sh qcow2/disk.qcow2 ci_key boot-test-report.json
+          BOOT_TIMEOUT=1500 bash scripts/boot-test.sh qcow2/disk.qcow2 ci_key boot-test-report.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
