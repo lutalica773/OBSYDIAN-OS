@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="OBSYDIAN OS">
+  <rect width="256" height="256" rx="48" fill="#0B0D12"/>
+  <polygon points="128,28 204,100 176,228 80,228 52,100" fill="#1A1E28" stroke="#7C5CFF" stroke-width="6" stroke-linejoin="round"/>
+  <polygon points="128,28 176,228 128,150" fill="#7C5CFF" opacity="0.85"/>
+  <polygon points="52,100 128,150 80,228" fill="#2FD6C3" opacity="0.55"/>
+</svg>

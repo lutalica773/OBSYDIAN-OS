@@ -1,0 +1,8 @@
+{
+  "KPlugin": {
+    "Id": "Obsydian",
+    "Name": "OBSYDIAN",
+    "Authors": [{"Name": "OBSYDIAN OS contributors"}],
+    "License": "MIT"
+  }
+}

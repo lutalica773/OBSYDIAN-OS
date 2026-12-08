@@ -1,0 +1,16 @@
+{
+  "os": "OBSYDIAN OS",
+  "ai": "OBSYDI AI",
+  "components": {
+    "kernel": "OBSYDIAN Kernel",
+    "control_center": "OBSYDIAN Control Center",
+    "driver_center": "OBSYDIAN Driver Center",
+    "store": "OBSYDIAN Store",
+    "performance_engine": "OBSYDIAN Performance Engine",
+    "shield": "OBSYDIAN Shield",
+    "update": "OBSYDIAN Update",
+    "recovery": "OBSYDIAN Recovery",
+    "installer": "OBSYDIAN Installer",
+    "game_hub": "OBSYDIAN Game Hub"
+  }
+}

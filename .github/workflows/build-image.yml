@@ -1,0 +1,98 @@
+name: Build and boot-test OBSYDIAN OS image
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  IMAGE: localhost/obsydian-os
+  BIB_IMAGE: quay.io/centos-bootc/bootc-image-builder:latest   # TODO after first green run: pin by digest
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/run-tests.sh
+
+  build-image:
+    needs: validate
+    runs-on: ubuntu-24.04
+    outputs:
+      base_ref: ${{ steps.pin.outputs.base_ref }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost
+          df -h /
+      - name: Install skopeo and podman
+        run: sudo apt-get update && sudo apt-get install -y skopeo podman
+      - name: Pin base image digest (fails if the tag does not resolve)
+        id: pin
+        run: |
+          ./scripts/resolve-base.sh
+          echo "base_ref=$(cat build/image/base-image.lock)" >> "$GITHUB_OUTPUT"
+      - name: Build OCI image
+        run: |
+          build() { sudo podman build -f build/image/Containerfile \
+            --build-arg BASE_IMAGE="$(cat build/image/base-image.lock)" \
+            --build-arg OS_ID="$1" \
+            --build-arg BUILD_COMMIT="${GITHUB_SHA::12}" \
+            --build-arg SOURCE_DATE_EPOCH="$(git log -1 --pretty=%ct)" \
+            --timestamp "$(git log -1 --pretty=%ct)" \
+            -t ${IMAGE}:ci .; }
+          build obsydian
+      - name: Image identity check
+        run: |
+          sudo podman run --rm ${IMAGE}:ci cat /usr/lib/os-release | tee os-release.txt
+          grep -q '^NAME="OBSYDIAN OS"' os-release.txt
+          sudo podman run --rm ${IMAGE}:ci cat /usr/share/obsydian/package-manifest.txt > package-manifest.txt
+      - name: Build bootable disk (qcow2) with bootc-image-builder
+        run: |
+          ssh-keygen -t ed25519 -N '' -f ci_key -C ci@obsydian
+          python3 scripts/render_bib_config.py --pubkey ci_key.pub --out bib-config.toml
+          mkdir -p output
+          sudo podman run --rm --privileged --pull=newer --security-opt label=type:unconfined_t \
+            -v "$PWD/bib-config.toml:/config.toml:ro" -v "$PWD/output:/output" \
+            -v /var/lib/containers/storage:/var/lib/containers/storage \
+            ${BIB_IMAGE} --type qcow2 --rootfs xfs --local ${IMAGE}:ci
+          sudo chown -R "$USER" output; ls -lh output/qcow2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: obsydian-disk-qcow2
+          path: |
+            output/qcow2/disk.qcow2
+            ci_key
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-metadata
+          path: |
+            os-release.txt
+            package-manifest.txt
+            build/image/base-image.lock
+
+  boot-test:
+    needs: build-image
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: obsydian-disk-qcow2 }
+      - name: Install QEMU + OVMF and enable KVM if present
+        run: |
+          sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils ovmf openssh-client
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm || true
+          ls -l /dev/kvm || echo "no /dev/kvm: boot test will use slow TCG emulation"
+      - name: Boot in QEMU (UEFI) and run checks as the standard user
+        run: |
+          chmod 600 ci_key
+          BOOT_TIMEOUT=1500 ./scripts/boot-test.sh qcow2/disk.qcow2 ci_key boot-test-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-test-report
+          path: boot-test-report*

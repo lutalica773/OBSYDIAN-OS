@@ -1,0 +1,2 @@
+# Explicit baseline kernel arguments. Do not add arguments that weaken security.
+kargs = ["enforcing=1"]

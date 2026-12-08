@@ -1,0 +1,6 @@
+# Rendered by scripts/render_bib_config.py. Do not put real keys here.
+# Standard user: NOT in wheel, so no sudo. --dev-admin adds wheel (development only).
+[[customizations.user]]
+name = "obsydian"
+key = "@PUBKEY@"
+groups = [@GROUPS@]

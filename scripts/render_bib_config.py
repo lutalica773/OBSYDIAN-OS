@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""Render the bootc-image-builder config with an SSH public key. Never embeds passwords."""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+TEMPLATE = Path(__file__).resolve().parent.parent / "build/image/bib-config.template.toml"
+KEY_RE = re.compile(r'^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)) [A-Za-z0-9+/=]+( [^\n"\\]*)?$')
+
+def render(pubkey: str, dev_admin: bool) -> str:
+    pubkey = pubkey.strip()
+    if not KEY_RE.match(pubkey):
+        raise ValueError("not a valid single-line SSH public key")
+    groups = '"wheel"' if dev_admin else ""
+    return TEMPLATE.read_text().replace("@PUBKEY@", pubkey).replace("@GROUPS@", groups)
+
+def main() -> int:
+    p = argparse.ArgumentParser()
+    p.add_argument("--pubkey", required=True, help="path to .pub file")
+    p.add_argument("--out", required=True)
+    p.add_argument("--dev-admin", action="store_true", help="add wheel group (DEV ONLY)")
+    a = p.parse_args()
+    Path(a.out).write_text(render(Path(a.pubkey).read_text(), a.dev_admin))
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())

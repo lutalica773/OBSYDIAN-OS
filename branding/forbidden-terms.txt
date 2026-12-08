@@ -1,0 +1,6 @@
+# Terms that must not appear in user-facing branding/overlay files (case-insensitive).
+# Upstream attribution lives in THIRD_PARTY_NOTICES.md and docs, which are exempt.
+Bazzite
+Nobara
+SteamOS
+Ubuntu

@@ -1,0 +1,47 @@
+# Allowlist of privileged operations. Anything not listed is denied.
+# params: name -> type spec. enum values are exhaustive; "str" must match `pattern`.
+[settings]
+max_admin_session_seconds = 900
+confirmation_ttl_seconds = 60
+
+[operations."update.check"]
+description = "Check for a new OBSYDIAN OS image"
+requires_admin = false
+ai_callable = true
+risk = "low"
+
+[operations."profile.set"]
+description = "Switch performance profile to {profile}"
+requires_admin = false
+ai_callable = true
+risk = "low"
+[operations."profile.set".params.profile]
+type = "enum"
+values = ["gaming", "balanced", "silent"]
+
+[operations."update.apply"]
+description = "Deploy the staged OBSYDIAN OS image (previous deployment kept for rollback)"
+requires_admin = true
+ai_callable = false
+risk = "high"
+
+[operations."update.rollback"]
+description = "Roll back to the previous OBSYDIAN OS deployment on next boot"
+requires_admin = true
+ai_callable = false
+risk = "high"
+
+[operations."driver.install"]
+description = "Install verified driver package {package}"
+requires_admin = true
+ai_callable = false
+risk = "high"
+[operations."driver.install".params.package]
+type = "enum"
+values = ["nvidia-proprietary", "mesa-extras", "amd-firmware"]
+
+[operations."system.reboot"]
+description = "Reboot the system"
+requires_admin = true
+ai_callable = false
+risk = "medium"
