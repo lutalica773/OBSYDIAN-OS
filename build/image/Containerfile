@@ -1,6 +1,6 @@
 # OBSYDIAN OS image (Phase 1). Build context = repository root.
 # BASE_IMAGE must come from build/image/base-image.lock (digest-pinned in CI).
-ARG BASE_IMAGE=quay.io/fedora-ostree-desktops/kinoite:42
+ARG BASE_IMAGE=quay.io/fedora/fedora-kinoite:43
 FROM ${BASE_IMAGE}
 
 ARG OS_ID=obsydian
