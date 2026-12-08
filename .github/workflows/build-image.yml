@@ -90,7 +90,7 @@ jobs:
       - name: Boot in QEMU (UEFI) and run checks as the standard user
         run: |
           chmod 600 ci_key
-          BOOT_TIMEOUT=1500 bash scripts/boot-test.sh qcow2/disk.qcow2 ci_key boot-test-report.json
+          BOOT_TIMEOUT=1500 bash scripts/boot-test.sh output/qcow2/disk.qcow2 ci_key boot-test-report.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

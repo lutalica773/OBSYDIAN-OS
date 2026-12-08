@@ -3,6 +3,7 @@
 # Usage: boot-test.sh <disk.qcow2> <ssh-private-key> [report.json]
 set -uo pipefail
 DISK="${1:?disk image}"; KEY="${2:?ssh private key}"; REPORT="${3:-boot-test-report.json}"
+[ -f "$DISK" ] || { echo "disk image not found: $DISK" >&2; ls -R . >&2; exit 2; }
 TIMEOUT="${BOOT_TIMEOUT:-600}"; PORT="${SSH_PORT:-2222}"
 OVMF_CODE="${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}"
 OVMF_VARS_SRC="${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}"
