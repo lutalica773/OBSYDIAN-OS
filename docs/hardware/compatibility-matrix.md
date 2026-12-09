@@ -2,5 +2,5 @@
 
 | Hardware | Status | Evidence |
 |---|---|---|
-| QEMU/KVM x86_64 UEFI VM | Not yet run | CI boot-test (pending first run) |
+| QEMU/KVM x86_64 UEFI VM | Boot test passed (CI variant) | GitHub Actions boot-test report |
 | Physical AMD / Intel / NVIDIA systems | Not tested | none |

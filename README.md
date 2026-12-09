@@ -9,7 +9,7 @@ Premium, secure, high-performance Linux gaming OS. Integrated assistant: **OBSYD
 | Repository, ADRs, branding, docs | yes | repo validator | n/a | no |
 | Privileged broker policy engine | yes | unit + security tests | n/a | no |
 | Image Containerfile + bootc-image-builder config | yes | static validation only | no | no |
-| Bootable image | **not yet built** | **no boot test has run** | no | no |
+| Bootable image (VM, CI variant with sshd) | yes | boot test passed in QEMU/KVM | no | no |
 
 The image is **not** claimed bootable until the CI `boot-test` job passes.
 See `docs/development/status-taxonomy.md`.
