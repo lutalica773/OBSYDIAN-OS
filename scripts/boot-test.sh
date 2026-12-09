@@ -52,4 +52,6 @@ fi
   echo; echo "  }"; echo "}"
 } > "$REPORT"
 cat "$REPORT"; cp "$WORK/serial.log" "${REPORT%.json}.serial.log" 2>/dev/null || true
+echo "--- serial log tail ---"; tail -n 80 "$WORK/serial.log" || true
+echo "--- serial log tail ---"; tail -n 80 "$WORK/serial.log" || true
 exit $FAIL

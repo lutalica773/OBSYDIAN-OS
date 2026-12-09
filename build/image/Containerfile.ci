@@ -1,0 +1,3 @@
+# CI-ONLY test variant: adds sshd so the boot test can log in. Never shipped to users.
+FROM localhost/obsydian-os:ci
+RUN systemctl enable sshd.service

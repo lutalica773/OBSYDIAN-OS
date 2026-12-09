@@ -50,13 +50,15 @@ jobs:
           sudo podman run --rm ${IMAGE}:ci cat /usr/share/obsydian/package-manifest.txt > package-manifest.txt
       - name: Build bootable disk (qcow2) with bootc-image-builder
         run: |
+          sudo podman build -f build/image/Containerfile.ci -t ${IMAGE}:ci-test .
+          sudo podman build -f build/image/Containerfile.ci -t ${IMAGE}:ci-test .
           ssh-keygen -t ed25519 -N '' -f ci_key -C ci@obsydian
-          python3 scripts/render_bib_config.py --pubkey ci_key.pub --out bib-config.toml
+          python3 scripts/render_bib_config.py --pubkey ci_key.pub --out bib-config.toml --serial-console --serial-console
           mkdir -p output
           sudo podman run --rm --privileged --pull=newer --security-opt label=type:unconfined_t \
             -v "$PWD/bib-config.toml:/config.toml:ro" -v "$PWD/output:/output" \
             -v /var/lib/containers/storage:/var/lib/containers/storage \
-            ${BIB_IMAGE} --type qcow2 --rootfs xfs --local ${IMAGE}:ci
+            ${BIB_IMAGE} --type qcow2 --rootfs xfs --local ${IMAGE}:ci-test
           sudo chown -R "$USER" output; ls -lh output/qcow2
       - uses: actions/upload-artifact@v4
         with:
@@ -90,7 +92,7 @@ jobs:
       - name: Boot in QEMU (UEFI) and run checks as the standard user
         run: |
           chmod 600 ci_key
-          BOOT_TIMEOUT=1500 bash scripts/boot-test.sh output/qcow2/disk.qcow2 ci_key boot-test-report.json
+          BOOT_TIMEOUT=600 bash scripts/boot-test.sh output/qcow2/disk.qcow2 ci_key boot-test-report.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
