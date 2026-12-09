@@ -1,3 +1,11 @@
-# CI-ONLY test variant: adds sshd so the boot test can log in. Never shipped to users.
+# CI-ONLY test variant of the OBSYDIAN OS image. NEVER shipped to users.
+# Adds: sshd, a passwordless-sudo CI admin user "citest" (the standard user "obsydian" stays unprivileged),
+# an insecure local test registry for update tests, and a marker file identifying the image version.
+ARG MARKER=1
 FROM localhost/obsydian-os:ci
-RUN systemctl enable sshd.service
+ARG MARKER
+RUN systemctl enable sshd.service \
+ && printf 'citest ALL=(ALL) NOPASSWD: ALL\n' > /etc/sudoers.d/90-ci-citest \
+ && chmod 0440 /etc/sudoers.d/90-ci-citest \
+ && printf '[[registry]]\nlocation = "10.0.2.2:5000"\ninsecure = true\n' > /etc/containers/registries.conf.d/99-ci-registry.conf \
+ && printf '%s\n' "${MARKER}" > /usr/share/obsydian/ci-marker

@@ -1,0 +1,10 @@
+# sha256 manifest of OBSYDIAN brand assets. "?" = optional (present only after boot-splash step).
+0aa03539e90fb7c4bbb81bc0e9f2901d5f598e599012e3add8c85e2e8210c8c5  branding/logo/obsydian-logo-1024.png
+ecfd06fe35fb39dc048a078d52df035c0e0b68b3f7833666fce729f2da136fa6  branding/logo/obsydian-logo-on-dark-1024.png
+afdd980dac76bcd574150d1714a822fa75cc64f080157627a80d2860e6f6e297  build/image/files/usr/share/pixmaps/obsydian-logo.png
+5c38ecc9124c846d482a1bad1fe5f7a808873f295720290a639b59beb7b6c653  build/image/files/usr/share/icons/hicolor/48x48/apps/obsydian-logo.png
+d59ee6830e2d976ad8a14e65ac464ca6e52b984d9be848b54d3f00fd750f576a  build/image/files/usr/share/icons/hicolor/64x64/apps/obsydian-logo.png
+439a1016220e369912e112b303d171640c6eb3551217660498317901faf1263e  build/image/files/usr/share/icons/hicolor/128x128/apps/obsydian-logo.png
+7d8421860746bbe73c54fd1bf9636badec43ed73a3668d32140309e2eb676984  build/image/files/usr/share/icons/hicolor/256x256/apps/obsydian-logo.png
+afdd980dac76bcd574150d1714a822fa75cc64f080157627a80d2860e6f6e297  build/image/files/usr/share/icons/hicolor/512x512/apps/obsydian-logo.png
+?afdd980dac76bcd574150d1714a822fa75cc64f080157627a80d2860e6f6e297  build/image/files/usr/share/plymouth/themes/obsydian/logo.png
