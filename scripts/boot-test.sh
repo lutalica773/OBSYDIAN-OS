@@ -19,7 +19,7 @@ qemu-system-x86_64 -machine q35,accel=$ACCEL -cpu $CPU -smp 2 -m 4096 \
   -display none -serial file:"$WORK/serial.log" -daemonize -pidfile "$WORK/qemu.pid"
 cleanup() { kill "$(cat "$WORK/qemu.pid" 2>/dev/null)" 2>/dev/null || true; }
 trap cleanup EXIT
-SSH=(ssh -i "$KEY" -p "$PORT" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=5 obsydian@127.0.0.1)
+SSH=(ssh -i "$KEY" -p "$PORT" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o LogLevel=ERROR -o ConnectTimeout=5 obsydian@127.0.0.1)
 START=$(date +%s); UP=0
 while [ $(( $(date +%s) - START )) -lt "$TIMEOUT" ]; do
   if "${SSH[@]}" true 2>/dev/null; then UP=1; break; fi
@@ -38,7 +38,7 @@ if [ $UP -eq 1 ]; then
   check os_name        'grep ^NAME= /etc/os-release' '^NAME="OBSYDIAN OS"$'
   check upstream_noted 'grep ^OBSYDIAN_UPSTREAM_BASE= /usr/lib/os-release' 'OBSYDIAN_UPSTREAM_BASE='
   check selinux        'getenforce' '^Enforcing$'
-  check usr_readonly   'findmnt -no OPTIONS /usr' '(^|,)ro(,|$)'
+  check usr_readonly   'findmnt -no OPTIONS -T /usr' '(^|,)ro(,|$)'
   check system_state   'systemctl is-system-running --wait' '^(running|degraded)$'
   check not_in_wheel   '! id -nG | tr " " "\n" | grep -qx wheel' '^$'
   neg   no_sudo        'sudo -n true'
