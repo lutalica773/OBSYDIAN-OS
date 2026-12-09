@@ -34,6 +34,7 @@ def render(upstream: dict, os_id: str, version: str, commit: str) -> str:
         f'VERSION="{version}"',
         'VARIANT="KDE Plasma"',
         "VARIANT_ID=kde",
+        "LOGO=obsydian-logo",
         f"BUILD_ID={commit}",
         "OBSYDIAN_VERSION=" + version,
         f'OBSYDIAN_UPSTREAM_BASE="{upstream.get("PRETTY_NAME", up_id)}"',
