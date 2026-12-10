@@ -13,8 +13,17 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: pip install pillow
+      - run: pip install pillow PySide6-Essentials
       - run: bash scripts/run-tests.sh
+      - name: Render shell design previews (offscreen Qt)
+        run: |
+          mkdir -p previews
+          python3 applications/shell/tools/render_preview.py --out previews/desktop-en.png
+          python3 applications/shell/tools/render_preview.py --out previews/desktop-sl.png --lang sl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shell-previews
+          path: previews/
 
   build-and-verify:
     needs: validate
@@ -35,6 +44,8 @@ jobs:
           ls -l /dev/kvm || echo "no /dev/kvm: tests will use slow TCG emulation"
       - name: Pin base image digest (fails if no candidate resolves)
         run: bash scripts/resolve-base.sh
+      - name: Build locale catalogs (gettext .mo from i18n/*.po)
+        run: python3 scripts/i18n_tool.py compile --out build/image/files/usr/share/locale
       - name: Build OBSYDIAN OS OCI image
         run: |
           sudo podman build -f build/image/Containerfile \
@@ -77,6 +88,17 @@ jobs:
           chmod 600 ci_key
           python3 scripts/vm_verify.py --disk output/qcow2/disk.qcow2 --key ci_key \
             --report verification-report.json --boot-timeout 600
+      - name: Capture desktop screenshots (boot splash, login, desktop, launcher) - does not gate the build
+        if: always()
+        continue-on-error: true
+        run: |
+          chmod 600 ci_key
+          python3 scripts/capture_desktop.py --disk output/qcow2/disk.qcow2 --key ci_key --outdir screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-screenshots
+          path: screenshots/
       - uses: actions/upload-artifact@v4
         if: always()
         with:

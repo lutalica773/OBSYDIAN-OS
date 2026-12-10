@@ -1,0 +1,12 @@
+module ObsydianShell
+singleton Theme 1.0 Theme.qml
+singleton Loc 1.0 Loc.qml
+GlassPanel 1.0 GlassPanel.qml
+Glyph 1.0 Glyph.qml
+AppTile 1.0 AppTile.qml
+Launcher 1.0 Launcher.qml
+AiSidebar 1.0 AiSidebar.qml
+TopBar 1.0 TopBar.qml
+Dock 1.0 Dock.qml
+DesktopIcon 1.0 DesktopIcon.qml
+DesktopPreview 1.0 DesktopPreview.qml
