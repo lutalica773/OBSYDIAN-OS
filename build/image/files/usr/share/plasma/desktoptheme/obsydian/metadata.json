@@ -1,0 +1,10 @@
+{
+  "KPlugin": {
+    "Id": "obsydian",
+    "Name": "OBSYDIAN",
+    "Description": "OBSYDIAN OS dark violet Plasma theme (inherits missing elements from the default theme)",
+    "Authors": [{ "Name": "OBSYDIAN OS contributors" }],
+    "License": "MIT",
+    "Version": "0.1.0"
+  }
+}

@@ -42,6 +42,12 @@ class FakeVM:
         if "bootc status" in cmd:
             return 0, json.dumps({"status": {"booted": {"image": {"image": {"image": "10.0.2.2:5000/obsydian-os:v2"}}}, "staged": None}})
         if "ci-marker" in cmd: return 0, self.marker
+        if "kreadconfig6 --file /etc/xdg/kdeglobals" in cmd: return 0, "org.obsydian.desktop"
+        if "desktop-layout.js" in cmd: return 0, "yes"
+        if "kcm-about-distrorc" in cmd: return 0, "OBSYDIAN OS"
+        if "zz-obsydian.conf" in cmd: return 0, "yes"
+        if "obsydian.mo" in cmd: return 0, "yes"
+        if "locale.conf" in cmd: return 0, "1\nLANG=en_US.UTF-8"
         return 0, "0"
 
 def by_name(checks): return {c.name: c for c in checks}
@@ -83,6 +89,19 @@ class SuiteTests(unittest.TestCase):
     def test_ssh_failure_is_failure(self):
         c = by_name(vv.suite(FakeVM({"getenforce": (255, "ssh timeout")}), ("1",), ENTRIES))
         self.assertEqual(c["selinux_enforcing"].status, "fail")
+
+class DesktopDefaultsTests(unittest.TestCase):
+    def test_wrong_default_look_and_feel_detected(self):
+        c = by_name(vv.suite(FakeVM({"kreadconfig6 --file /etc/xdg/kdeglobals": (0, "org.kde.breeze.desktop")}), ("1",), ENTRIES))
+        self.assertEqual(c["default_look_and_feel"].status, "fail")
+
+    def test_missing_slovenian_catalog_detected(self):
+        c = by_name(vv.suite(FakeVM({"obsydian.mo": (1, "")}), ("1",), ENTRIES))
+        self.assertEqual(c["slovenian_catalog_installed"].status, "fail")
+
+    def test_non_english_default_detected(self):
+        c = by_name(vv.suite(FakeVM({"locale.conf": (0, "1\nLANG=sl_SI.UTF-8")}), ("1",), ENTRIES))
+        self.assertEqual(c["default_language_english"].status, "fail")
 
 class HelperTests(unittest.TestCase):
     def test_parse_sha_output(self):

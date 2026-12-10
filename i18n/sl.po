@@ -1,0 +1,166 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: obsydian\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: sl\n"
+"Plural-Forms: nplurals=4; plural=(n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || n%100==4 ? 2 : 3);\n"
+
+msgid "Favorites"
+msgstr "Najljubše"
+
+msgid "All Applications"
+msgstr "Vse aplikacije"
+
+msgid "Games"
+msgstr "Igre"
+
+msgid "Multimedia"
+msgstr "Multimedija"
+
+msgid "System Tools"
+msgstr "Sistemska orodja"
+
+msgid "Settings"
+msgstr "Nastavitve"
+
+msgid "Development"
+msgstr "Razvoj"
+
+msgid "Internet"
+msgstr "Internet"
+
+msgid "File Management"
+msgstr "Upravljanje datotek"
+
+msgid "Help"
+msgstr "Pomoč"
+
+msgid "Search..."
+msgstr "Išči ..."
+
+msgid "Lock"
+msgstr "Zakleni"
+
+msgid "Log Out"
+msgstr "Odjavi se"
+
+msgid "Shut Down"
+msgstr "Izklopi"
+
+msgid "File"
+msgstr "Datoteka"
+
+msgid "Edit"
+msgstr "Uredi"
+
+msgid "View"
+msgstr "Pogled"
+
+msgid "Go"
+msgstr "Pojdi"
+
+msgid "Tools"
+msgstr "Orodja"
+
+msgid "My Computer"
+msgstr "Moj računalnik"
+
+msgid "Trash"
+msgstr "Koš"
+
+msgid "Home Folder"
+msgstr "Uporabniška mapa"
+
+msgid "System and settings"
+msgstr "Sistem in nastavitve"
+
+msgid "Smart assistant"
+msgstr "Pametni pomočnik"
+
+msgid "Games and platforms"
+msgstr "Igre in platforme"
+
+msgid "Applications"
+msgstr "Aplikacije"
+
+msgid "Optimization and monitoring"
+msgstr "Optimizacija in spremljanje"
+
+msgid "Web browser"
+msgstr "Spletni brskalnik"
+
+msgid "File manager"
+msgstr "Upravljalnik datotek"
+
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "Active"
+msgstr "Aktivno"
+
+msgid "Welcome!"
+msgstr "Pozdravljen!"
+
+msgid "How can I help you today?"
+msgstr "Kako ti lahko pomagam danes?"
+
+msgid "Ask me anything..."
+msgstr "Vprašaj me karkoli ..."
+
+msgid "Optimize games"
+msgstr "Optimiziraj igre"
+
+msgid "Check system"
+msgstr "Preveri sistem"
+
+msgid "Install an application"
+msgstr "Namesti aplikacijo"
+
+msgid "Explain settings"
+msgstr "Pojasni nastavitve"
+
+msgid "Analyze performance"
+msgstr "Analiziraj zmogljivost"
+
+msgid "Help with problems"
+msgstr "Pomoč pri težavah"
+
+msgid "Smarter. Safer. Faster."
+msgstr "Pametnejši. Varnejši. Hitrejši."
+
+msgid "Visual prototype - not connected to an AI service"
+msgstr "Vizualni prototip – ni povezan z AI storitvijo"
+
+msgid "Not connected"
+msgstr "Ni povezano"
+
+msgid "OBSYDIAN OS"
+msgstr "OBSYDIAN OS"
+
+msgid "OBSYDI AI"
+msgstr "OBSYDI AI"
+
+msgid "OBSYDIAN Control Center"
+msgstr "OBSYDIAN Control Center"
+
+msgid "OBSYDIAN Driver Center"
+msgstr "OBSYDIAN Driver Center"
+
+msgid "OBSYDIAN Store"
+msgstr "OBSYDIAN Store"
+
+msgid "OBSYDIAN Game Hub"
+msgstr "OBSYDIAN Game Hub"
+
+msgid "OBSYDIAN Performance Engine"
+msgstr "OBSYDIAN Performance Engine"
+
+msgid "OBSYDIAN Shield"
+msgstr "OBSYDIAN Shield"
+
+msgid "OBSYDIAN Update"
+msgstr "OBSYDIAN Update"
+
+msgid "OBSYDIAN Recovery"
+msgstr "OBSYDIAN Recovery"

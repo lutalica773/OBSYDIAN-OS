@@ -1,0 +1,164 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: obsydian\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Favorites"
+msgstr ""
+
+msgid "All Applications"
+msgstr ""
+
+msgid "Games"
+msgstr ""
+
+msgid "Multimedia"
+msgstr ""
+
+msgid "System Tools"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Development"
+msgstr ""
+
+msgid "Internet"
+msgstr ""
+
+msgid "File Management"
+msgstr ""
+
+msgid "Help"
+msgstr ""
+
+msgid "Search..."
+msgstr ""
+
+msgid "Lock"
+msgstr ""
+
+msgid "Log Out"
+msgstr ""
+
+msgid "Shut Down"
+msgstr ""
+
+msgid "File"
+msgstr ""
+
+msgid "Edit"
+msgstr ""
+
+msgid "View"
+msgstr ""
+
+msgid "Go"
+msgstr ""
+
+msgid "Tools"
+msgstr ""
+
+msgid "My Computer"
+msgstr ""
+
+msgid "Trash"
+msgstr ""
+
+msgid "Home Folder"
+msgstr ""
+
+msgid "System and settings"
+msgstr ""
+
+msgid "Smart assistant"
+msgstr ""
+
+msgid "Games and platforms"
+msgstr ""
+
+msgid "Applications"
+msgstr ""
+
+msgid "Optimization and monitoring"
+msgstr ""
+
+msgid "Web browser"
+msgstr ""
+
+msgid "File manager"
+msgstr ""
+
+msgid "Terminal"
+msgstr ""
+
+msgid "Active"
+msgstr ""
+
+msgid "Welcome!"
+msgstr ""
+
+msgid "How can I help you today?"
+msgstr ""
+
+msgid "Ask me anything..."
+msgstr ""
+
+msgid "Optimize games"
+msgstr ""
+
+msgid "Check system"
+msgstr ""
+
+msgid "Install an application"
+msgstr ""
+
+msgid "Explain settings"
+msgstr ""
+
+msgid "Analyze performance"
+msgstr ""
+
+msgid "Help with problems"
+msgstr ""
+
+msgid "Smarter. Safer. Faster."
+msgstr ""
+
+msgid "Visual prototype - not connected to an AI service"
+msgstr ""
+
+msgid "Not connected"
+msgstr ""
+
+msgid "OBSYDIAN OS"
+msgstr ""
+
+msgid "OBSYDI AI"
+msgstr ""
+
+msgid "OBSYDIAN Control Center"
+msgstr ""
+
+msgid "OBSYDIAN Driver Center"
+msgstr ""
+
+msgid "OBSYDIAN Store"
+msgstr ""
+
+msgid "OBSYDIAN Game Hub"
+msgstr ""
+
+msgid "OBSYDIAN Performance Engine"
+msgstr ""
+
+msgid "OBSYDIAN Shield"
+msgstr ""
+
+msgid "OBSYDIAN Update"
+msgstr ""
+
+msgid "OBSYDIAN Recovery"
+msgstr ""

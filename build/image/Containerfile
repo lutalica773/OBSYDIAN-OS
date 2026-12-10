@@ -27,7 +27,6 @@ RUN python3 /tmp/render_os_release.py \
  && mv /usr/lib/os-release.obsydian /usr/lib/os-release \
  && rm -f /tmp/render_os_release.py \
  && mkdir -p /usr/share/wallpapers/Obsydian/contents/images \
- && cp /usr/share/obsydian/branding/wallpaper.svg /usr/share/wallpapers/Obsydian/contents/images/3840x2160.svg \
  && cp /usr/share/obsydian/branding/logo.svg /usr/share/pixmaps/obsydian-logo.svg
 
 # Fail the build if the identity or the baseline security posture is wrong.
@@ -39,5 +38,16 @@ RUN grep -q '^NAME="OBSYDIAN OS"$' /usr/lib/os-release \
 # Reproducibility aids: clean caches that carry timestamps; record package manifest.
 RUN rpm -qa --qf '%{NAME} %{VERSION}-%{RELEASE} %{ARCH}\n' | sort > /usr/share/obsydian/package-manifest.txt \
  ; (dnf clean all || true); rm -rf /var/cache/* /var/log/dnf* /tmp/* || true
+
+# obsydian-desktop-defaults: system-wide defaults for the OBSYDIAN desktop (look-and-feel package, color scheme, About page).
+# kwriteconfig6 edits only the named keys, preserving the distribution's other defaults in these files.
+RUN set -eu; \
+    kwriteconfig6 --file /etc/xdg/kdeglobals --group KDE --key LookAndFeelPackage org.obsydian.desktop; \
+    kwriteconfig6 --file /etc/xdg/kdeglobals --group General --key ColorScheme ObsydianDark; \
+    kwriteconfig6 --file /etc/xdg/kcm-about-distrorc --group General --key Name "OBSYDIAN OS"; \
+    kwriteconfig6 --file /etc/xdg/kcm-about-distrorc --group General --key LogoPath obsydian-logo; \
+    test "$(kreadconfig6 --file /etc/xdg/kdeglobals --group KDE --key LookAndFeelPackage)" = org.obsydian.desktop; \
+    test -f /usr/share/plasma/look-and-feel/org.obsydian.desktop/contents/layouts/org.kde.plasma.desktop-layout.js; \
+    test -f /usr/share/wallpapers/Obsydian/contents/images/3840x2160.jpg
 
 RUN bootc container lint

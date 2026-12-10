@@ -1,0 +1,11 @@
+{
+  "KPlugin": {
+    "Id": "org.obsydian.desktop",
+    "Name": "OBSYDIAN OS",
+    "Description": "OBSYDIAN OS desktop: dark violet theme, top panel and floating dock",
+    "Authors": [{ "Name": "OBSYDIAN OS contributors" }],
+    "License": "MIT",
+    "Version": "0.1.0"
+  },
+  "KPackageStructure": "Plasma/LookAndFeel"
+}

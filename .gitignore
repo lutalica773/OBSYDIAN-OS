@@ -1,0 +1,2 @@
+# generated in CI before the image build
+build/image/files/usr/share/locale/

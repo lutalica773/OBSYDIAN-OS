@@ -1,6 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="OBSYDIAN OS">
-  <rect width="256" height="256" rx="48" fill="#0B0D12"/>
-  <polygon points="128,28 204,100 176,228 80,228 52,100" fill="#1A1E28" stroke="#7C5CFF" stroke-width="6" stroke-linejoin="round"/>
-  <polygon points="128,28 176,228 128,150" fill="#7C5CFF" opacity="0.85"/>
-  <polygon points="52,100 128,150 80,228" fill="#2FD6C3" opacity="0.55"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="OBSYDIAN OS">
+  <polygon points="199.4,402.8 155.8,603.5 296.2,603.5" fill="#2A1E6E" stroke="#8F6DFF" stroke-opacity="0.59" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="199.4,402.8 296.2,603.5 384.6,579.6" fill="#221758" stroke="#8F6DFF" stroke-opacity="0.59" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="155.8,603.5 488.6,925.9 384.6,579.6 296.2,603.5" fill="#150D3A" stroke="#6A45E2" stroke-opacity="0.55" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="790.2,402.8 844.2,595.2 707.0,597.2" fill="#2A1E6E" stroke="#8F6DFF" stroke-opacity="0.59" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="790.2,402.8 707.0,597.2 639.4,576.4" fill="#221758" stroke="#8F6DFF" stroke-opacity="0.59" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="844.2,595.2 525.0,912.4 639.4,576.4 707.0,597.2" fill="#150D3A" stroke="#6A45E2" stroke-opacity="0.55" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="275.4,371.6 502.1,530.7 502.1,865.6" fill="#4B2FB8" stroke="#CDBBFF" stroke-opacity="0.67" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="502.1,530.7 709.0,353.9 502.1,865.6" fill="#6740DA" stroke="#CDBBFF" stroke-opacity="0.67" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="533.3,70.0 275.4,371.6 502.1,530.7" fill="#8E6BFF" stroke="#E3D9FF" stroke-opacity="0.86" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="533.3,70.0 502.1,530.7 709.0,353.9" fill="#5A38CC" stroke="#E3D9FF" stroke-opacity="0.86" stroke-width="3" stroke-linejoin="round"/>
 </svg>
