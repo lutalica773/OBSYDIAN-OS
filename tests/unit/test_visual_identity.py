@@ -136,16 +136,6 @@ class LookAndFeelTests(unittest.TestCase):
         self.assertTrue((FILES / "usr/share/icons/hicolor/48x48/apps/obsydian-logo.png").is_file())
         self.assertIn('"icon": "obsydian-logo"', (LNF / "contents/layouts/org.kde.plasma.desktop-layout.js").read_text())
 
-class LoginTests(unittest.TestCase):
-    def test_sddm_snippet_sorts_after_distribution_defaults(self):
-        names = sorted(p.name for p in (FILES / "etc/sddm.conf.d").iterdir())
-        self.assertTrue(names[-1].startswith("zz-"))
-
-    def test_login_background_exists(self):
-        t = (FILES / "usr/share/sddm/themes/breeze/theme.conf.user").read_text()
-        bg = re.search(r"^background=(.+)$", t, re.M).group(1)
-        self.assertTrue(installed(bg).is_file(), bg)
-
 class ContainerfileTests(unittest.TestCase):
     def test_desktop_defaults_step_present_and_wallpaper_svg_copy_removed(self):
         cf = (ROOT / "build/image/Containerfile").read_text()

@@ -27,6 +27,6 @@ app names, which are intentionally not reproduced).
 | 1 | Color scheme + Plasma theme (colors) | yes | static + in-VM file checks | pending screenshots |
 | 2 | Top panel + floating dock (Plasma layout script) | yes | syntax + structure | pending: panel properties are unverified on this Plasma version |
 | 3 | Wallpaper (1080p/1440p/4K, from approved artwork) | yes | size/dark/metadata + hash checks | pending |
-| 3 | Login screen (Breeze SDDM theme with OBSYDIAN background) | config only | file checks | pending; display manager type not yet confirmed (see recon.txt) |
+| 3 | Login screen | **no** - the image uses Plasma Login Manager, not SDDM; the earlier SDDM config was removed | - | real screenshot shows the stock blue Fedora login background |
 | 4 | OBSYDIAN application launcher | UI component yes (`applications/shell`); Plasma widget wrapper not yet | logic + render tests | rendered offscreen only; not yet in the running desktop |
 | 5 | OBSYDI AI sidebar | visual prototype yes (labelled, never answers) | honesty-guard + render tests | offscreen only; no AI backend (Phase 6) |

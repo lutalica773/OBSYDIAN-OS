@@ -7,6 +7,7 @@ CI-only runtime changes (autologin) are written to /etc of the throw-away VM cop
 from __future__ import annotations
 import argparse
 import json
+import shlex
 import socket
 import subprocess
 import sys
@@ -27,7 +28,14 @@ RECON = [
     ("plasma_version", "plasmashell --version 2>&1"),
     ("locale", "locale 2>&1 | head -3; localectl status 2>&1 | head -4"),
     ("failed_units", "systemctl --failed --no-legend --plain 2>&1"),
+    ("login_manager_files", "rpm -ql plasma-login-manager 2>&1 | head -80"),
+    ("login_manager_dirs", "ls -R /etc/plasmalogin* /usr/lib/plasmalogin* /usr/share/plasmalogin* 2>&1 | head -80"),
+    ("login_manager_example_config", "plasmalogin --example-config 2>&1 | head -120"),
+    ("login_manager_manpage", "for f in /usr/share/man/man5/plasmalogin.conf.5*; do (zcat -f \"$f\" 2>/dev/null) | sed -e 's/\\\\fB//g;s/\\\\fR//g;s/\\\\fI//g' | head -200; done"),
+    ("setup_units", "systemctl list-unit-files 2>&1 | grep -iE 'setup|initial|plasmalogin|sddm'"),
 ]
+AUTOLOGIN = r"[Autologin]\nUser=obsydian\nSession=plasma\n"
+CONF_DIRS = ["/etc/plasmalogin.conf.d", "/usr/lib/plasmalogin.conf.d", "/etc/sddm.conf.d"]
 
 class DesktopVM(VM):
     def start(self) -> None:
@@ -110,9 +118,11 @@ def main() -> int:
         (out / "recon.txt").write_text("\n".join(recon))
         time.sleep(20)
         rec("login_screen_initial", vm.shot(out / "login-initial.png"))
-        autologin = "printf '[Autologin]\\nUser=obsydian\\nSession=plasma\\n' > /etc/sddm.conf.d/zz-ci-autologin.conf"
-        rc, o = vm.ssh("citest", f"sudo -n sh -c \"mkdir -p /etc/sddm.conf.d && {autologin} && systemctl restart display-manager\"", timeout=60)
-        rec("autologin_enabled_for_capture", rc == 0, o)
+        dirs = " ".join(CONF_DIRS)
+        cmd = ("for d in " + dirs + "; do mkdir -p $d; printf '" + AUTOLOGIN + "' > $d/zz-ci-autologin.conf; done; "
+               "systemctl restart display-manager")
+        rc, o = vm.ssh("citest", "sudo -n sh -c " + shlex.quote(cmd), timeout=90)
+        rec("login_manager_autologin_enabled_for_capture", rc == 0, o)
         started = False
         for _ in range(60):
             rc, o = vm.ssh("obsydian", "pgrep -u obsydian -x plasmashell", timeout=10)
@@ -121,13 +131,22 @@ def main() -> int:
                 break
             time.sleep(4)
         rec("plasmashell_running", started)
+        diag = []
+        for name, c in (("loginctl", "loginctl list-sessions --no-legend 2>&1"),
+                        ("login_manager_journal", "sudo -n journalctl -b -u display-manager --no-pager 2>&1 | tail -80"),
+                        ("session_journal", "sudo -n journalctl -b --no-pager 2>&1 | grep -iE 'plasma|kwin|autologin|session' | tail -60")):
+            rc2, o2 = vm.ssh("citest" if "sudo" in c else "obsydian", c, timeout=60)
+            diag.append(f"### {name}\n{o2}\n")
+        (out / "diagnostics.txt").write_text("\n".join(diag))
         time.sleep(45 if started else 5)
         rec("desktop_screenshot", vm.shot(out / "desktop.png"))
         vm.hmp("sendkey meta_l", 0.5)
         time.sleep(6)
         rec("launcher_screenshot", vm.shot(out / "launcher-open.png"))
         vm.hmp("sendkey esc", 0.5)
-        vm.ssh("citest", "sudo -n sh -c 'rm -f /etc/sddm.conf.d/zz-ci-autologin.conf; loginctl terminate-user obsydian; systemctl restart display-manager'", timeout=60)
+        cleanup = ("rm -f " + " ".join(d + "/zz-ci-autologin.conf" for d in CONF_DIRS)
+                   + "; loginctl terminate-user obsydian; systemctl restart display-manager")
+        vm.ssh("citest", "sudo -n sh -c " + shlex.quote(cleanup), timeout=60)
         time.sleep(30)
         rec("login_screen_after_logout", vm.shot(out / "login-after-logout.png"))
         vm.ssh("citest", "sudo -n systemctl poweroff", timeout=20)
