@@ -136,6 +136,12 @@ class LookAndFeelTests(unittest.TestCase):
         self.assertTrue((FILES / "usr/share/icons/hicolor/48x48/apps/obsydian-logo.png").is_file())
         self.assertIn('"icon": "obsydian-logo"', (LNF / "contents/layouts/org.kde.plasma.desktop-layout.js").read_text())
 
+class FirstRunTests(unittest.TestCase):
+    def test_upstream_fedora_welcome_is_hidden(self):
+        t = (FILES / "etc/xdg/autostart/org.kde.plasma-welcome.desktop").read_text()
+        self.assertIn("Hidden=true", t)
+        self.assertNotIn("Exec=", t)
+
 class ContainerfileTests(unittest.TestCase):
     def test_desktop_defaults_step_present_and_wallpaper_svg_copy_removed(self):
         cf = (ROOT / "build/image/Containerfile").read_text()

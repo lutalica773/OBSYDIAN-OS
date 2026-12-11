@@ -30,8 +30,10 @@ RECON = [
     ("failed_units", "systemctl --failed --no-legend --plain 2>&1"),
     ("login_manager_files", "rpm -ql plasma-login-manager 2>&1 | head -80"),
     ("login_manager_dirs", "ls -R /etc/plasmalogin* /usr/lib/plasmalogin* /usr/share/plasmalogin* 2>&1 | head -80"),
-    ("login_manager_example_config", "plasmalogin --example-config 2>&1 | head -120"),
-    ("login_manager_manpage", "for f in /usr/share/man/man5/plasmalogin.conf.5*; do (zcat -f \"$f\" 2>/dev/null) | sed -e 's/\\\\fB//g;s/\\\\fR//g;s/\\\\fI//g' | head -200; done"),
+    ("login_manager_conf", "cat /etc/plasmalogin.conf /usr/lib/plasmalogin/defaults.conf 2>&1 | head -150"),
+    ("login_manager_readme", "head -150 /usr/share/doc/plasma-login-manager/README.md 2>&1"),
+    ("login_manager_state", "sudo -n ls -laR /var/lib/plasmalogin 2>&1 | head -60"),
+    ("login_wallpaper_service", "cat /usr/lib/systemd/user/plasma-wallpaper.service 2>&1; plasma-login-wallpaper --help 2>&1 | head -30"),
     ("setup_units", "systemctl list-unit-files 2>&1 | grep -iE 'setup|initial|plasmalogin|sddm'"),
 ]
 AUTOLOGIN = r"[Autologin]\nUser=obsydian\nSession=plasma\n"
@@ -132,6 +134,10 @@ def main() -> int:
             time.sleep(4)
         rec("plasmashell_running", started)
         diag = []
+        rc3, o3 = vm.ssh("obsydian", "cat ~/.config/plasma-org.kde.plasma.desktop-appletsrc 2>&1 | head -220", timeout=60)
+        diag.append(f"### appletsrc (what Plasma actually stored from our layout script)\n{o3}\n")
+        rc3, o3 = vm.ssh("obsydian", "ls ~/.config/autostart /etc/xdg/autostart 2>&1; cat /etc/xdg/autostart/org.kde.plasma-welcome.desktop 2>&1", timeout=30)
+        diag.append(f"### autostart\n{o3}\n")
         for name, c in (("loginctl", "loginctl list-sessions --no-legend 2>&1"),
                         ("login_manager_journal", "sudo -n journalctl -b -u display-manager --no-pager 2>&1 | tail -80"),
                         ("session_journal", "sudo -n journalctl -b --no-pager 2>&1 | grep -iE 'plasma|kwin|autologin|session' | tail -60")):

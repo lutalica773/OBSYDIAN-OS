@@ -22,3 +22,13 @@ Evidence: `desktop-screenshots` + `verification-report` artifacts from CI.
 - Boot frames show kernel/systemd text, no splash: the boot-splash step has not been applied to the image.
 - No Plasma session started, so panels, dock, theme and wallpaper are **still unverified on the running desktop**.
 Next capture run also records: Plasma Login Manager man page and file list, autologin diagnostics (`diagnostics.txt`).
+
+## Second real capture (2026-12-11): the Plasma session starts
+Evidence: `desktop-screenshots_1` (autologin via Plasma Login Manager config worked; `plasmashell` running).
+- **Works on the real desktop**: painted OBSYDIAN wallpaper, dark violet color scheme, crystal logo as the launcher button in the top panel,
+  tray + clock top-right, a **floating, content-sized bottom dock** (so `floating`/`lengthMode` are honoured by Plasma 6.8).
+- **Gaps vs the design**: top panel has no "OBSYDIAN OS" label/global menu text; dock shows one broken (blank-document) launcher instead of the four configured
+  launchers; the launcher is still stock Kickoff (our QML launcher is not integrated); login screen still shows the stock blue Fedora background;
+  the Fedora-branded "Welcome to Fedora!" window opened on first login (now hidden by an autostart override; an OBSYDIAN welcome is future work).
+- **Next evidence needed**: `diagnostics.txt` (stored applet config) explains the dock launcher problem; `recon.txt` login-manager sections
+  (config files, README, wallpaper service) explain how to set the login wallpaper.

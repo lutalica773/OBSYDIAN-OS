@@ -42,6 +42,7 @@ class FakeVM:
         if "bootc status" in cmd:
             return 0, json.dumps({"status": {"booted": {"image": {"image": {"image": "10.0.2.2:5000/obsydian-os:v2"}}}, "staged": None}})
         if "ci-marker" in cmd: return 0, self.marker
+        if "org.kde.plasma-welcome.desktop" in cmd: return 0, "1"
         if "kreadconfig6 --file /etc/xdg/kdeglobals" in cmd: return 0, "org.obsydian.desktop"
         if "desktop-layout.js" in cmd: return 0, "yes"
         if "kcm-about-distrorc" in cmd: return 0, "OBSYDIAN OS"
@@ -102,6 +103,11 @@ class DesktopDefaultsTests(unittest.TestCase):
     def test_non_english_default_detected(self):
         c = by_name(vv.suite(FakeVM({"locale.conf": (0, "1\nLANG=sl_SI.UTF-8")}), ("1",), ENTRIES))
         self.assertEqual(c["default_language_english"].status, "fail")
+
+class WelcomeTests(unittest.TestCase):
+    def test_visible_upstream_welcome_detected(self):
+        c = by_name(vv.suite(FakeVM({"org.kde.plasma-welcome.desktop": (1, "0")}), ("1",), ENTRIES))
+        self.assertEqual(c["upstream_welcome_autostart_hidden"].status, "fail")
 
 class HelperTests(unittest.TestCase):
     def test_parse_sha_output(self):

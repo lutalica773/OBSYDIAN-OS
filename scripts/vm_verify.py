@@ -176,6 +176,8 @@ def suite(vm, marker: tuple[str, ...], entries) -> list[Check]:
     add("panel_layout_installed", out == "yes", out)
     rc, out = vm.ssh("obsydian", "kreadconfig6 --file /etc/xdg/kcm-about-distrorc --group General --key Name")
     add("about_page_distro_name", out == "OBSYDIAN OS", out)
+    rc, out = vm.ssh("obsydian", "grep -c '^Hidden=true' /etc/xdg/autostart/org.kde.plasma-welcome.desktop")
+    add("upstream_welcome_autostart_hidden", out == "1", out)
     rc, out = vm.ssh("obsydian", "systemctl cat display-manager.service 2>/dev/null | grep -o 'plasmalogin\\|sddm' | head -1")
     info("display_manager", out or "unknown")
     rc, out = vm.ssh("obsydian", "test -f /usr/share/locale/sl/LC_MESSAGES/obsydian.mo && echo yes")

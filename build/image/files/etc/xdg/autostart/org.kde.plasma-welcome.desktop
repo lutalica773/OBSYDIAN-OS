@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome Center (disabled in OBSYDIAN OS)
+Comment=The upstream Fedora-branded first-run welcome is hidden until an OBSYDIAN welcome exists.
+Hidden=true
