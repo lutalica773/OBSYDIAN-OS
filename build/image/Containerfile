@@ -50,4 +50,11 @@ RUN set -eu; \
     test -f /usr/share/plasma/look-and-feel/org.obsydian.desktop/contents/layouts/org.kde.plasma.desktop-layout.js; \
     test -f /usr/share/wallpapers/Obsydian/contents/images/3840x2160.jpg
 
+# obsydian-login-defaults: Plasma Login Manager shows this wallpaper on the login screen. /usr/lib/plasmalogin/defaults.conf is the
+# distribution-level default file (see /usr/share/doc/plasma-login-manager/README.md); /etc/plasmalogin.conf stays for the user/KCM.
+RUN set -eu; \
+    test -f /usr/lib/plasmalogin/defaults.conf; \
+    sed -i 's#^Image=.*#Image=file:///usr/share/wallpapers/Obsydian/#; s#^PreviewImage=.*#PreviewImage=file:///usr/share/wallpapers/Obsydian/#' /usr/lib/plasmalogin/defaults.conf; \
+    grep -q '^Image=file:///usr/share/wallpapers/Obsydian/$' /usr/lib/plasmalogin/defaults.conf
+
 RUN bootc container lint

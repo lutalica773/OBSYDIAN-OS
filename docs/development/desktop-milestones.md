@@ -32,3 +32,11 @@ Evidence: `desktop-screenshots_1` (autologin via Plasma Login Manager config wor
   the Fedora-branded "Welcome to Fedora!" window opened on first login (now hidden by an autostart override; an OBSYDIAN welcome is future work).
 - **Next evidence needed**: `diagnostics.txt` (stored applet config) explains the dock launcher problem; `recon.txt` login-manager sections
   (config files, README, wallpaper service) explain how to set the login wallpaper.
+
+## Third capture (2026-12-11): evidence-driven fixes
+- **Dock launchers**: Plasma stored `launchers=` under `[Configuration][Configuration][General]` (one level too deep) so the dock ignored them.
+  The layout script now sets applet options through the scripting API (`writeConfig`), and a test forbids the nested path.
+- **Login wallpaper**: Plasma Login Manager's distribution default lives in `/usr/lib/plasmalogin/defaults.conf` (`[Greeter][Wallpaper][org.kde.image][General]`).
+  The image build now points it at the OBSYDIAN wallpaper, and the build fails if the edit did not apply.
+- **Fedora welcome window** still opened despite the autostart override, so it is launched by something else; a system `plasma-welcomerc` (LastSeenVersion) is added and
+  the next capture records what starts it (`diagnostics.txt`, "what launched the welcome app").

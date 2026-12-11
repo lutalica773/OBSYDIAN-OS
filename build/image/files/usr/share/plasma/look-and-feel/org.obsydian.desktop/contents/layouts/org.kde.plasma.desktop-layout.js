@@ -18,14 +18,14 @@ var layout = {
             "alignment": "left",
             "applets": [
                 {
-                    "config": { "/Configuration/General": { "icon": "obsydian-logo" } },
+                    "config": { "/General": { "icon": "obsydian-logo" } },
                     "plugin": "org.kde.plasma.kickoff"
                 },
                 { "plugin": "org.kde.plasma.appmenu" },
                 { "plugin": "org.kde.plasma.panelspacer" },
                 { "plugin": "org.kde.plasma.systemtray" },
                 {
-                    "config": { "/Configuration/Appearance": { "showDate": "true", "dateFormat": "shortDate" } },
+                    "config": { "/Appearance": { "showDate": "true", "dateFormat": "shortDate" } },
                     "plugin": "org.kde.plasma.digitalclock"
                 }
             ],
@@ -42,7 +42,7 @@ var layout = {
             "applets": [
                 {
                     "config": {
-                        "/Configuration/General": {
+                        "/General": {
                             "launchers": "applications:org.kde.dolphin.desktop,applications:org.mozilla.firefox.desktop,applications:org.kde.konsole.desktop,applications:systemsettings.desktop",
                             "showOnlyCurrentDesktop": "false"
                         }
@@ -65,6 +65,7 @@ var layout = {
 plasma.loadSerializedLayout(layout);
 
 // Floating, content-sized dock. Properties unknown to this Plasma version are ignored (layout still loads).
+// Verified on Plasma 6.8 (real VM capture): floating + lengthMode are honoured.
 var allPanels = panels();
 for (var i = 0; i < allPanels.length; ++i) {
     var p = allPanels[i];
@@ -72,5 +73,21 @@ for (var i = 0; i < allPanels.length; ++i) {
         p.floating = true;
         p.lengthMode = "fit";
         p.alignment = "center";
+    }
+    // Applet settings through the scripting API. (The serialized "config" paths above ended up one group too deep in the
+    // first real capture: [Configuration][Configuration][General], so these writeConfig calls are the authoritative source.)
+    var ws = p.widgets();
+    for (var j = 0; j < ws.length; ++j) {
+        var w = ws[j];
+        if (w.type === "org.kde.plasma.icontasks") {
+            w.currentConfigGroup = ["General"];
+            w.writeConfig("launchers", [
+                "applications:org.kde.dolphin.desktop", "applications:org.mozilla.firefox.desktop",
+                "applications:org.kde.konsole.desktop", "applications:systemsettings.desktop"]);
+        } else if (w.type === "org.kde.plasma.kickoff") {
+            w.currentConfigGroup = ["General"];
+            w.writeConfig("icon", "obsydian-logo");
+            w.writeConfig("menuLabel", "OBSYDIAN OS");
+        }
     }
 }

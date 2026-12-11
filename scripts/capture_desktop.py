@@ -136,6 +136,8 @@ def main() -> int:
         diag = []
         rc3, o3 = vm.ssh("obsydian", "cat ~/.config/plasma-org.kde.plasma.desktop-appletsrc 2>&1 | head -220", timeout=60)
         diag.append(f"### appletsrc (what Plasma actually stored from our layout script)\n{o3}\n")
+        rc3, o3 = vm.ssh("obsydian", "ps -eo pid,ppid,etime,cmd | grep -i '[w]elcome'; echo; systemctl --user list-units --no-legend 2>&1 | grep -iE 'welcome|setup'; echo; journalctl --user -b --no-pager 2>&1 | grep -i welcome | tail -15; echo; cat ~/.config/plasma-welcomerc /etc/xdg/plasma-welcomerc 2>&1", timeout=60)
+        diag.append(f"### what launched the welcome app\n{o3}\n")
         rc3, o3 = vm.ssh("obsydian", "ls ~/.config/autostart /etc/xdg/autostart 2>&1; cat /etc/xdg/autostart/org.kde.plasma-welcome.desktop 2>&1", timeout=30)
         diag.append(f"### autostart\n{o3}\n")
         for name, c in (("loginctl", "loginctl list-sessions --no-legend 2>&1"),

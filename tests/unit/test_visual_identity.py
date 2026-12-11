@@ -132,6 +132,12 @@ class LookAndFeelTests(unittest.TestCase):
         self.assertIn('"location": "bottom"', t)
         self.assertIn("p.floating = true", t)
 
+    def test_applet_settings_use_scripting_api_not_double_nested_paths(self):
+        t = (LNF / "contents/layouts/org.kde.plasma.desktop-layout.js").read_text()
+        self.assertNotIn('"/Configuration/', t)        # real capture: this nested one group too deep
+        self.assertIn('writeConfig("launchers"', t)
+        self.assertIn("org.kde.dolphin.desktop", t)
+
     def test_launcher_icon_exists_in_icon_theme(self):
         self.assertTrue((FILES / "usr/share/icons/hicolor/48x48/apps/obsydian-logo.png").is_file())
         self.assertIn('"icon": "obsydian-logo"', (LNF / "contents/layouts/org.kde.plasma.desktop-layout.js").read_text())
@@ -141,6 +147,7 @@ class FirstRunTests(unittest.TestCase):
         t = (FILES / "etc/xdg/autostart/org.kde.plasma-welcome.desktop").read_text()
         self.assertIn("Hidden=true", t)
         self.assertNotIn("Exec=", t)
+        self.assertIn("LastSeenVersion=", (FILES / "etc/xdg/plasma-welcomerc").read_text())
 
 class ContainerfileTests(unittest.TestCase):
     def test_desktop_defaults_step_present_and_wallpaper_svg_copy_removed(self):
@@ -149,6 +156,8 @@ class ContainerfileTests(unittest.TestCase):
         self.assertIn("kwriteconfig6", cf)
         self.assertIn("LookAndFeelPackage org.obsydian.desktop", cf)
         self.assertNotIn("wallpaper.svg", cf)
+        self.assertIn("obsydian-login-defaults", cf)
+        self.assertIn("/usr/lib/plasmalogin/defaults.conf", cf)
 
 class I18nTests(unittest.TestCase):
     def test_catalogs_complete(self):
