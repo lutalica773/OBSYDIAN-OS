@@ -189,8 +189,13 @@ def suite(vm, marker: tuple[str, ...], entries) -> list[Check]:
     # image identity / stability
     rc, out = vm.ssh("citest", "sudo -n bootc status --json", timeout=120)
     add("bootc_status_healthy", rc == 0 and booted_image(out) != "", out[:200])
-    rc, out = vm.ssh("obsydian", "cat /usr/share/obsydian/ci-marker")
-    add("image_version_marker", out in marker, f"expected one of {marker}, got {out!r}")
+    rc, out = vm.ssh("obsydian", "cat /usr/share/obsydian/ci-marker 2>/dev/null")
+    got = out.strip() if rc == 0 else ""                 # "" = no marker file (the release image carries none)
+    add("image_version_marker", got in marker, f"expected one of {marker}, got {got!r}")
+    rc, out = vm.ssh("obsydian", "obsydian-recovery reinstall-help | head -1")
+    add("recovery_tool_installed", rc == 0 and "Reinstall" in out, out)
+    rc, out = vm.ssh("obsydian", "getent hosts ghcr.io")
+    add("network_dns_resolves", rc == 0 and bool(out), out)
     rc, out = vm.ssh("citest", "sudo -n ausearch -m avc -ts boot 2>/dev/null | grep -c 'type=AVC'")
     info("selinux_avc_denials_this_boot", out or "0")
     rc, out = vm.ssh("citest", "sudo -n journalctl -b -p err --no-pager -q | wc -l")
@@ -205,6 +210,8 @@ def main() -> int:
     ap.add_argument("--registry", default="10.0.2.2:5000")
     ap.add_argument("--boot-timeout", type=int, default=600)
     ap.add_argument("--port", type=int, default=2222)
+    ap.add_argument("--baseline-absent", action="store_true",
+                    help="installed from the release ISO: the starting image has no ci-marker (updates to v2/v3 do)")
     ap.add_argument("--ovmf-code", default="/usr/share/OVMF/OVMF_CODE_4M.fd")
     ap.add_argument("--ovmf-vars", default="/usr/share/OVMF/OVMF_VARS_4M.fd")
     a = ap.parse_args()
@@ -214,6 +221,7 @@ def main() -> int:
     phases: list[dict] = []
     state = {"abort": False, "boot_id": ""}
     T = a.boot_timeout
+    base = ("",) if a.baseline_absent else ("1",)
     ref = lambda tag: f"{a.registry}/obsydian-os:{tag}"
 
     def phase(name, fn):
@@ -241,11 +249,11 @@ def main() -> int:
         state["boot_id"] = vm.wait_ssh(T)
         return [Check("ssh_up_after_boot", "pass"), Check("accelerator", "info", "kvm" if vm.kvm else "tcg (slow)")]
 
-    def p_baseline(): return suite(vm, ("1",), entries)
+    def p_baseline(): return suite(vm, base, entries)
 
     def p_reboot():
         reboot_and_wait()
-        return [Check("boot_id_changed", "pass")] + suite(vm, ("1",), entries)
+        return [Check("boot_id_changed", "pass")] + suite(vm, base, entries)
 
     def p_update():
         rc, out = vm.ssh("citest", f"sudo -n bootc switch --transport registry {ref('v2')}", timeout=900)
@@ -266,7 +274,7 @@ def main() -> int:
         if rc:
             return chk
         reboot_and_wait()
-        return chk + suite(vm, ("1",), entries)
+        return chk + suite(vm, base, entries)
 
     def p_power_loss():
         vm.ssh("citest", f"sudo -n sh -c 'nohup bootc switch --transport registry {ref('v3')} >/tmp/switch.log 2>&1 &'", timeout=30)
@@ -274,7 +282,7 @@ def main() -> int:
         vm.hard_kill()                          # sudden power loss while an update is being staged
         vm.start()
         state["boot_id"] = vm.wait_ssh(T)
-        chk = [Check("boots_after_power_loss_during_update", "pass")] + suite(vm, ("1",), entries)
+        chk = [Check("boots_after_power_loss_during_update", "pass")] + suite(vm, base, entries)
         return chk
 
     def p_recovery_update():

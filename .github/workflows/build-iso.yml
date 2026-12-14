@@ -1,0 +1,147 @@
+name: Build OBSYDIAN OS installer ISO
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+env:
+  IMAGE: localhost/obsydian-os
+  BIB_IMAGE: quay.io/centos-bootc/bootc-image-builder:latest   # pin by digest after the first stable ISO build
+jobs:
+  build-iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    permissions:
+      contents: write      # GitHub Release (tags only)
+      packages: write      # publish the container image to ghcr.io (tags only)
+      id-token: write      # keyless cosign signing (tags only)
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version and names
+        id: v
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.1.0-dev.${GITHUB_SHA::7}"; fi
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          {
+            echo "version=$V"
+            echo "iso=OBSYDIAN-OS-${V}-x86_64.iso"
+            echo "registry=ghcr.io/${OWNER}/obsydian-os"
+          } >> "$GITHUB_OUTPUT"
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache /usr/local/.ghcup
+          sudo docker image prune --all --force >/dev/null 2>&1 || true
+          df -h /
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y skopeo podman qemu-system-x86 qemu-utils ovmf openssh-client
+          pip install pillow pycdlib pykickstart
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm || true
+          ls -l /dev/kvm || echo "no /dev/kvm: QEMU tests will use slow TCG emulation"
+      - name: Unit and static tests
+        run: bash scripts/run-tests.sh
+      - name: Pin base image digest
+        run: bash scripts/resolve-base.sh
+      - name: Build locale catalogs
+        run: python3 scripts/i18n_tool.py compile --out build/image/files/usr/share/locale
+      - name: Build the OBSYDIAN OS image (the ISO payload)
+        run: |
+          sudo podman build -f build/image/Containerfile \
+            --build-arg BASE_IMAGE="$(cat build/image/base-image.lock)" \
+            --build-arg OS_ID=obsydian \
+            --build-arg OBSYDIAN_VERSION="${{ steps.v.outputs.version }}" \
+            --build-arg BUILD_COMMIT="${GITHUB_SHA::12}" \
+            --build-arg SOURCE_DATE_EPOCH="$(git log -1 --pretty=%ct)" \
+            --timestamp "$(git log -1 --pretty=%ct)" \
+            -t ${IMAGE}:ci .
+      - name: Build CI-only update-test images v2 and v3
+        run: |
+          for v in 2 3; do sudo podman build -f build/image/Containerfile.ci --build-arg MARKER=$v -t ${IMAGE}:ci-test-v$v .; done
+      - name: Local test registry (base, v2, v3)
+        run: |
+          sudo podman run -d --name reg -p 5000:5000 docker.io/library/registry:2
+          sleep 5
+          sudo podman push --tls-verify=false ${IMAGE}:ci localhost:5000/obsydian-os:base
+          for v in 2 3; do sudo podman push --tls-verify=false ${IMAGE}:ci-test-v$v localhost:5000/obsydian-os:v$v; done
+      - name: Render installer config (interactive release ISO)
+        run: python3 scripts/render_iso_config.py --mode interactive --registry "${{ steps.v.outputs.registry }}:latest" --out iso-config.toml
+      - name: Build the installer ISO with bootc-image-builder
+        run: |
+          mkdir -p output
+          run_bib() {
+            sudo podman run --rm --privileged --pull=newer --security-opt label=type:unconfined_t \
+              -v "$PWD/iso-config.toml:/config.toml:ro" -v "$PWD/output:/output" \
+              -v /var/lib/containers/storage:/var/lib/containers/storage \
+              ${BIB_IMAGE} --type "$1" --config /config.toml --local ${IMAGE}:ci
+          }
+          run_bib anaconda-iso || { echo "anaconda-iso failed; retrying with the alias 'iso'"; run_bib iso; }
+          sudo chown -R "$USER" output
+          SRC="$(find output -name '*.iso' | head -1)"
+          test -n "$SRC"
+          mv "$SRC" "${{ steps.v.outputs.iso }}"
+          ls -lh "${{ steps.v.outputs.iso }}"; df -h /
+      - name: Verify ISO structure, checksum and manifest
+        run: |
+          python3 scripts/verify_iso.py "${{ steps.v.outputs.iso }}" --out-dir iso-report --version "${{ steps.v.outputs.version }}" \
+            --extra "{\"commit\": \"${GITHUB_SHA}\", \"base_image\": \"$(cat build/image/base-image.lock)\", \"installer\": \"Anaconda via bootc-image-builder\", \"bib_image\": \"${BIB_IMAGE}\"}"
+          cp iso-report/*.sha256 .
+      - name: Free container storage before the VM tests
+        run: |
+          sudo podman rmi -f ${IMAGE}:ci ${IMAGE}:ci-test-v2 ${IMAGE}:ci-test-v3 || true
+          sudo podman image prune -f || true
+          df -h /
+      - name: ISO install test (UEFI boot, unattended install, boot installed system, full verification)
+        run: |
+          ssh-keygen -t ed25519 -N '' -f ci_key -C ci@obsydian
+          chmod 600 ci_key
+          python3 scripts/iso_install_test.py --iso "${{ steps.v.outputs.iso }}" --key ci_key \
+            --registry "${{ steps.v.outputs.registry }}:latest" --outdir iso-test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iso-test-reports
+          path: |
+            iso-report/
+            iso-test/
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: OBSYDIAN-OS-${{ steps.v.outputs.version }}-x86_64-iso
+          path: |
+            ${{ steps.v.outputs.iso }}
+            ${{ steps.v.outputs.iso }}.sha256
+            iso-report/iso-manifest.json
+          retention-days: 14
+          compression-level: 0
+      - name: Publish container image to ghcr.io and sign it (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | skopeo login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for t in "${{ steps.v.outputs.version }}" latest; do
+            skopeo copy --src-tls-verify=false docker://localhost:5000/obsydian-os:base docker://${{ steps.v.outputs.registry }}:$t
+          done
+          echo "IMAGE_DIGEST=$(skopeo inspect --format '{{.Digest}}' docker://${{ steps.v.outputs.registry }}:${{ steps.v.outputs.version }})" >> "$GITHUB_ENV"
+      - uses: sigstore/cosign-installer@v3
+        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Sign the published image (keyless)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: cosign sign --yes "${{ steps.v.outputs.registry }}@${IMAGE_DIGEST}"
+      - name: "GitHub Release (ISO split into parts because release assets are limited to 2 GiB each)"
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p release && cd release
+          split -b 1900M -d --additional-suffix=.part "../${{ steps.v.outputs.iso }}" "${{ steps.v.outputs.iso }}."
+          sha256sum *.part > SHA256SUMS-parts.txt
+          cp ../${{ steps.v.outputs.iso }}.sha256 .
+          cat > JOIN.txt <<TXT
+          cat ${{ steps.v.outputs.iso }}.*.part > ${{ steps.v.outputs.iso }}
+          sha256sum -c ${{ steps.v.outputs.iso }}.sha256
+          TXT
+          gh release create "$GITHUB_REF_NAME" --title "OBSYDIAN OS ${{ steps.v.outputs.version }}" \
+            --notes "Installer ISO is split into parts (GitHub limits release assets to 2 GiB). See JOIN.txt, then verify with the .sha256 file." \
+            *.part SHA256SUMS-parts.txt JOIN.txt ${{ steps.v.outputs.iso }}.sha256 ../iso-report/iso-manifest.json

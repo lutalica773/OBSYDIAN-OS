@@ -57,4 +57,8 @@ RUN set -eu; \
     sed -i 's#^Image=.*#Image=file:///usr/share/wallpapers/Obsydian/#; s#^PreviewImage=.*#PreviewImage=file:///usr/share/wallpapers/Obsydian/#' /usr/lib/plasmalogin/defaults.conf; \
     grep -q '^Image=file:///usr/share/wallpapers/Obsydian/$' /usr/lib/plasmalogin/defaults.conf
 
+# obsydian-recovery-install: OBSYDIAN Recovery command-line tool (status, rollback, diagnostics, check-boot, reinstall-help)
+COPY system/recovery/obsydian_recovery.py /usr/bin/obsydian-recovery
+RUN chmod 0755 /usr/bin/obsydian-recovery && obsydian-recovery reinstall-help | head -1 | grep -q Reinstall
+
 RUN bootc container lint

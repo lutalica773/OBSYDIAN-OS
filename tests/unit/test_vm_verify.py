@@ -42,6 +42,7 @@ class FakeVM:
         if "bootc status" in cmd:
             return 0, json.dumps({"status": {"booted": {"image": {"image": {"image": "10.0.2.2:5000/obsydian-os:v2"}}}, "staged": None}})
         if "ci-marker" in cmd: return 0, self.marker
+        if "obsydian-recovery" in cmd: return 0, "Reinstall from the OBSYDIAN OS installer ISO"
         if "org.kde.plasma-welcome.desktop" in cmd: return 0, "1"
         if "plasmalogin/defaults.conf" in cmd: return 0, "1"
         if "kreadconfig6 --file /etc/xdg/kdeglobals" in cmd: return 0, "org.obsydian.desktop"
@@ -104,6 +105,21 @@ class DesktopDefaultsTests(unittest.TestCase):
     def test_non_english_default_detected(self):
         c = by_name(vv.suite(FakeVM({"locale.conf": (0, "1\nLANG=sl_SI.UTF-8")}), ("1",), ENTRIES))
         self.assertEqual(c["default_language_english"].status, "fail")
+
+class IsoInstallModeTests(unittest.TestCase):
+    def test_release_image_without_marker_accepted_only_in_baseline_absent_mode(self):
+        c = by_name(vv.suite(FakeVM(marker=""), ("",), ENTRIES))
+        self.assertEqual(c["image_version_marker"].status, "pass")
+        c = by_name(vv.suite(FakeVM(marker=""), ("1",), ENTRIES))
+        self.assertEqual(c["image_version_marker"].status, "fail")
+
+    def test_missing_recovery_tool_detected(self):
+        c = by_name(vv.suite(FakeVM({"obsydian-recovery": (127, "not found")}), ("1",), ENTRIES))
+        self.assertEqual(c["recovery_tool_installed"].status, "fail")
+
+    def test_dns_failure_detected(self):
+        c = by_name(vv.suite(FakeVM({"getent hosts": (2, "")}), ("1",), ENTRIES))
+        self.assertEqual(c["network_dns_resolves"].status, "fail")
 
 class LoginWallpaperTests(unittest.TestCase):
     def test_stock_login_wallpaper_detected(self):
