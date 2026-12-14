@@ -2,7 +2,7 @@
 
 | Hardware | Status | Evidence |
 |---|---|---|
-| QEMU/KVM x86_64 UEFI VM | Not yet run | CI boot-test (pending first run) |
+| QEMU/KVM x86_64 UEFI VM | 8-phase verification passed (CI, 2026-12-14); desktop session confirmed by screenshots | `verification-report`, `desktop-screenshots` |
 | Physical AMD / Intel / NVIDIA systems | Not tested | none |
 
 ## Installer ISO (added with ADR-005)

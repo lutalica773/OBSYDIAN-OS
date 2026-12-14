@@ -2,17 +2,24 @@
 
 Premium, secure, high-performance Linux gaming OS. Integrated assistant: **OBSYDI AI**.
 
-## Honest status (Phase 1)
+## Honest status (updated 2026-12-14 from CI artifacts)
 
-| Item | Implemented | Tested | Hardware validated | Production ready |
-|---|---|---|---|---|
-| Repository, ADRs, branding, docs | yes | repo validator | n/a | no |
-| Privileged broker policy engine | yes | unit + security tests | n/a | no |
-| Image Containerfile + bootc-image-builder config | yes | static validation only | no | no |
-| Bootable image (VM, CI variant with sshd) | yes | boot test passed in QEMU/KVM | no | no |
+"Verified" below means: observed in a GitHub Actions run (QEMU/KVM, UEFI virtual machine). Nothing has been run on physical hardware.
 
-The image is **not** claimed bootable until the CI `boot-test` job passes.
-See `docs/development/status-taxonomy.md`.
+| Area | Status | Evidence |
+|---|---|---|
+| Bootable image (VM) | **Verified**: boots to a login prompt and a Plasma session | `verification-report`, `desktop-screenshots` |
+| 8-phase VM suite: boot, branding, security, reboot, update, rollback, power loss + recovery, shutdown | **All pass** (KVM, 258 s total; baseline 30 pass / 4 info / 2 skipped) | `verification-report.json` |
+| Security baseline in the VM | SELinux enforcing, standard user has no wheel/sudo, `/usr` read-only: **verified (VM only)** | same |
+| Updates / rollback | Verified against a local, **unsigned** test registry. Signature verification is not enabled on clients | same |
+| Desktop look | Verified by screenshots: theme, wallpaper, "OBSYDIAN OS" top panel, floating dock with 4 launchers, OBSYDIAN login wallpaper | `desktop-screenshots` |
+| OBSYDIAN launcher / OBSYDI AI sidebar | UI components built and tested offscreen; **not yet in the desktop** (stock launcher is used); the AI sidebar is a labelled visual prototype | `applications/shell` |
+| Boot splash | Written; **not in the verified image** (check reports "not installed") | `verification-report.json` |
+| Installer ISO | Pipeline written and its tooling unit-tested; **no ISO has been built or booted yet** | none |
+| Recovery | Command-line tool (`obsydian-recovery`) verified present in the image; no standalone recovery environment | `verification-report.json` |
+| Hardware validated / production ready | **No / No** | none |
+
+See `docs/development/status-taxonomy.md`, `docs/development/verification-plan.md` and `docs/development/known-issues.md`.
 
 ## Quick start
 ```

@@ -40,3 +40,13 @@ Evidence: `desktop-screenshots_1` (autologin via Plasma Login Manager config wor
   The image build now points it at the OBSYDIAN wallpaper, and the build fails if the edit did not apply.
 - **Fedora welcome window** still opened despite the autostart override, so it is launched by something else; a system `plasma-welcomerc` (LastSeenVersion) is added and
   the next capture records what starts it (`diagnostics.txt`, "what launched the welcome app").
+
+## Fourth capture (2026-12-14): both fixes confirmed on the running desktop
+Evidence: `desktop-screenshots` + `verification-report` from the image-build run; `diagnostics.txt` shows the stored applet config.
+- **Dock**: four launchers now appear (Files, Firefox, Terminal, System Settings). Plasma stored `launchers=` under `[Configuration][General]` (the scripting-API fix worked).
+- **Top panel**: shows the crystal and the label "OBSYDIAN OS" (`menuLabel` honoured).
+- **Login screen**: the OBSYDIAN wallpaper appears after logout (`/usr/lib/plasmalogin/defaults.conf` edit worked).
+- **Fedora welcome window**: no longer shown. It was not the autostart file: the user's own `plasma-welcomerc` already marked it seen; the system-level setting stays as belt and braces.
+- **New**: a KDE Wallet setup dialog opens on first login. Left as is on purpose (disabling the wallet would weaken credential storage); needs a deliberate first-run design.
+- **Still not matching the design**: stock Kickoff launcher (the QML launcher in `applications/shell` is not integrated), no global-menu text unless an app exports a menu,
+  the first-boot "Welcome to Plasma Desktop" wizard keeps the stock blue background, boot shows raw systemd text (boot splash not in the image).
