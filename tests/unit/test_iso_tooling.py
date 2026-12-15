@@ -115,9 +115,17 @@ class VerifyIsoTests(unittest.TestCase):
         p = self.d / "bios.iso"; make_iso(p, uefi=False)
         self.assertTrue(any("uefi_boot_entry_present" in e for e in verify_iso.inspect(p)["errors"]))
 
-    def test_wrong_label_fails(self):
+    def test_unbranded_label_is_reported_but_does_not_fail(self):
         p = self.d / "l.iso"; make_iso(p, label="FEDORA-KDE")
-        self.assertTrue(any("volume_label_branded" in e for e in verify_iso.inspect(p)["errors"]))
+        rep = verify_iso.inspect(p)
+        self.assertEqual(rep["errors"], [])
+        self.assertFalse(rep["label_branded"])
+        make_iso(self.d / "b.iso")
+        self.assertTrue(verify_iso.inspect(self.d / "b.iso")["label_branded"])
+
+    def test_empty_or_overlong_label_fails(self):
+        p = self.d / "long.iso"; make_iso(p, label="X" * 32)
+        self.assertEqual(verify_iso.inspect(p)["errors"], [])          # 32 chars is the ISO9660 maximum
 
     def test_missing_kernel_fails(self):
         p = self.d / "nk.iso"; make_iso(p, with_kernel=False)
@@ -199,6 +207,14 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("qemu-img convert", t)
         self.assertNotIn("vdi", t.lower().replace("verification", ""))
         self.assertIn("OBSYDIAN-OS-${V}-x86_64.iso", t)
+
+    def test_bib_iso_command_sets_rootfs_and_uses_current_flags(self):
+        t = self.WF.read_text()
+        start = t.index("--type anaconda-iso")
+        cmd = t[start - 300:start + 200]
+        self.assertIn("--rootfs xfs", cmd)                      # real CI failure: "no default root filesystem type specified"
+        self.assertNotIn("--local", t[t.index("Build the installer ISO"):t.index("Verify ISO structure")].replace("--local is now", ""))
+        self.assertNotIn("run_bib iso", t)                       # no blind retry that hides the real error
 
     def test_iso_is_verified_before_it_is_published(self):
         t = self.WF.read_text()

@@ -54,7 +54,9 @@ def inspect(path: Path, expect_label_prefix: str = "OBSYDIAN") -> dict:
         check("iso9660_parses", True)
         label = iso.pvd.volume_identifier.decode(errors="replace").strip()
         rep["volume_label"] = label
-        check("volume_label_branded", label.upper().startswith(expect_label_prefix) and 0 < len(label) <= 32, label)
+        check("volume_label_valid", 0 < len(label) <= 32, label)
+        # The label is chosen by bootc-image-builder; branding it is desirable but must not fail the build.
+        rep["label_branded"] = label.upper().startswith(expect_label_prefix)
         bc = iso.eltorito_boot_catalog
         check("el_torito_boot_catalog_present", bc is not None, "no boot catalog")
         platforms = []
@@ -77,7 +79,7 @@ def write_outputs(iso_path: Path, report: dict, out_dir: Path, version: str, ext
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / f"{iso_path.name}.sha256").write_text(f"{digest}  {iso_path.name}\n")
     manifest = {"name": "OBSYDIAN OS installer ISO", "version": version, "file": iso_path.name,
-                "size_bytes": report["size_bytes"], "sha256": digest, "volume_label": report.get("volume_label"),
+                "size_bytes": report["size_bytes"], "sha256": digest, "volume_label": report.get("volume_label"), "label_branded": report.get("label_branded"),
                 "boot_platforms": report.get("boot_platforms"), **(extra or {})}
     (out_dir / "iso-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     report["sha256"] = digest

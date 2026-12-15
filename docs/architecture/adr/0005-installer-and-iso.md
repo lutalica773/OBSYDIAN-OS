@@ -14,7 +14,7 @@ and destructive. Anaconda has years of testing on exactly these (including `ostr
 Re-implementing them would add risk and delay without improving the result for the user.
 
 ## Consequences (honest limits)
-- The installer screens are **Anaconda's**. OBSYDIAN branding is applied to the ISO volume label, the ISO file name, the installed system
+- The installer screens are **Anaconda's**. OBSYDIAN branding is applied to the ISO file name (the volume label is chosen by bootc-image-builder; the verifier reports whether it is branded but does not fail on it), the installed system
   (os-release, logo, theme, wallpaper) and the first-boot experience. Fully OBSYDIAN-branded installer screens would need a custom
   installer front-end (option B: a Qt app driving `bootc install to-disk` and partitioning APIs). Deferred until the ISO is proven end to end.
 - bootc-image-builder's ISO workflow is labelled a **technology preview** upstream/by Red Hat. `[customizations.user]` cannot be combined with a
