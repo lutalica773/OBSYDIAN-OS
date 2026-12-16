@@ -27,6 +27,12 @@ Re-implementing them would add risk and delay without improving the result for t
 - Recovery environment: a command-line tool (`obsydian-recovery`) ships in the image; the previous deployment stays selectable in the boot menu;
   the installer ISO's rescue mode covers boot repair. A standalone bootable OBSYDIAN Recovery image is **not implemented**.
 
+## Identity of the ISO payload (decision of 2026-12-16)
+bootc-image-builder reads the payload's os-release (`ID`, `VERSION_ID`) to find installer repositories. Unknown IDs (`obsydian-44`) fail, so the
+ISO payload sets `ID=fedora` while `NAME`, `PRETTY_NAME`, `LOGO` and `OBSYDIAN_*` stay OBSYDIAN. Systems installed from the ISO track that same image,
+so installed systems report `ID=fedora`. Installer safety: BIB's `anaconda-iso` can be unattended (first disk); our kickstart contains no disk,
+account or reboot commands, and `verify_iso.py` fails the build if the embedded kickstart does.
+
 ## Test strategy
 - Static: kickstart syntax (pykickstart), ISO9660/El Torito/UEFI entry checks, "not a renamed disk image" checks, checksum + manifest.
 - Dynamic (CI, QEMU/OVMF UEFI): boot the ISO and capture installer screenshots; unattended install of the *release payload* into a blank

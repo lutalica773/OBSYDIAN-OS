@@ -78,7 +78,7 @@ class IsoConfigTests(unittest.TestCase):
         with self.assertRaises(Exception):
             ric.validate("clearpart --nonsense-option\n")
 
-def make_iso(path: Path, uefi=True, label="OBSYDIAN-OS-0.1", with_kernel=True):
+def make_iso(path: Path, uefi=True, label="OBSYDIAN-OS-0.1", with_kernel=True, ks=None):
     iso = pycdlib.PyCdlib()
     iso.new(interchange_level=3, rock_ridge="1.09", vol_ident=label)
     iso.add_fp(io.BytesIO(b"\0" * 2048), 2048, "/BOOT.IMG;1", rr_name="boot.img")
@@ -90,8 +90,9 @@ def make_iso(path: Path, uefi=True, label="OBSYDIAN-OS-0.1", with_kernel=True):
         iso.add_directory("/IMAGES", rr_name="images"); iso.add_directory("/IMAGES/PXEBOOT", rr_name="pxeboot")
         for n, rr in (("VMLINUZ.;1", "vmlinuz"), ("INITRD.IMG;1", "initrd.img")):
             iso.add_fp(io.BytesIO(b"k" * 64), 64, f"/IMAGES/PXEBOOT/{n}", rr_name=rr)
-    ks = b"ostreecontainer --url=/run/install/repo/container --transport=oci\n%post\ntrue\n%end\n"
-    iso.add_fp(io.BytesIO(ks), len(ks), "/OSBUILD.KS;1", rr_name="osbuild.ks")
+    if ks is not False:
+        ks = (ks if ks is not None else b"ostreecontainer --url=/run/install/repo/container --transport=oci\n%post\ntrue\n%end\n")
+        iso.add_fp(io.BytesIO(ks), len(ks), "/OSBUILD.KS;1", rr_name="osbuild.ks")
     iso.write(str(path)); iso.close()
 
 @unittest.skipUnless(HAVE_CDLIB, "pycdlib not installed")
@@ -146,6 +147,39 @@ class VerifyIsoTests(unittest.TestCase):
         verify_iso.MIN_ISO_BYTES = self.orig
         p = self.d / "tiny.iso"; make_iso(p)
         self.assertFalse(verify_iso.inspect(p)["checks"]["size_plausible"]["ok"])
+
+    def test_release_iso_that_would_wipe_a_disk_unattended_fails(self):
+        for cmds in (b"clearpart --all\nautopart\n", b"zerombr\n", b"reboot\n", b"poweroff\n", b"part / --size=100\n", b"logvol / --name=r\n"):
+            p = self.d / "w.iso"
+            make_iso(p, ks=cmds + b"ostreecontainer --url=/x\n")
+            errs = verify_iso.inspect(p)["errors"]
+            self.assertTrue(any("never_auto_wipes" in e for e in errs), cmds)
+
+    def test_non_destructive_commands_do_not_fail_the_release_check(self):
+        for cmds in (b"rootpw --lock\n", b"bootloader --location=mbr\n", b"lang en_US.UTF-8\n", b"ignoredisk --only-use=sda\n"):
+            p = self.d / "nd.iso"
+            make_iso(p, ks=cmds + b"ostreecontainer --url=/x\n")
+            self.assertEqual(verify_iso.inspect(p)["errors"], [], cmds)
+
+    def test_post_script_commands_are_not_mistaken_for_installer_commands(self):
+        p = self.d / "post.iso"
+        make_iso(p, ks=b"ostreecontainer --url=/x\n%post\nreboot\nautopart\n%end\n")
+        self.assertEqual(verify_iso.inspect(p)["errors"], [])
+
+    def test_missing_embedded_kickstart_fails_release_check(self):
+        p = self.d / "nok.iso"; make_iso(p, ks=False)
+        self.assertTrue(any("release_kickstart_found" in e for e in verify_iso.inspect(p)["errors"]))
+
+    def test_test_isos_may_be_unattended_when_asked(self):
+        p = self.d / "t.iso"; make_iso(p, ks=b"clearpart --all\nostreecontainer --url=/x\n")
+        self.assertEqual(verify_iso.inspect(p, expect_interactive=False)["errors"], [])
+
+    def test_embedded_kickstart_is_saved_for_review_not_left_in_report(self):
+        p = self.d / "k.iso"; make_iso(p)
+        rep = verify_iso.inspect(p)
+        verify_iso.write_outputs(p, rep, self.d / "o2", "0.1")
+        self.assertTrue((self.d / "o2" / "embedded-osbuild.ks").read_text().startswith("ostreecontainer"))
+        self.assertNotIn("embedded_kickstart", json.loads((self.d / "o2" / "iso-structure-report.json").read_text()))
 
     def test_checksum_and_manifest_written(self):
         p = self.d / "OBSYDIAN-OS-0.1-x86_64.iso"; make_iso(p)
@@ -207,6 +241,12 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("qemu-img convert", t)
         self.assertNotIn("vdi", t.lower().replace("verification", ""))
         self.assertIn("OBSYDIAN-OS-${V}-x86_64.iso", t)
+
+    def test_iso_payload_uses_fedora_machine_id_so_bib_finds_its_repositories(self):
+        t = self.WF.read_text()
+        build = t[t.index("Build the OBSYDIAN OS image (the ISO payload)"):t.index("Check the payload identity")]
+        self.assertIn("--build-arg OS_ID=fedora", build)       # real CI failure: no repository for distribution "obsydian-44"
+        self.assertIn("grep -q '^NAME=\"OBSYDIAN OS\"$'", t)   # user-facing name stays OBSYDIAN OS
 
     def test_bib_iso_command_sets_rootfs_and_uses_current_flags(self):
         t = self.WF.read_text()

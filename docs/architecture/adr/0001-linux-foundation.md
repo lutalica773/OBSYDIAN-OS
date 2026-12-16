@@ -34,7 +34,9 @@ Base image: `quay.io/fedora-ostree-desktops/kinoite:<FEDORA_VERSION>`, pinned by
   deployments), satisfying the "one coherent deployment architecture" requirement.
 
 ## Consequences / risks
-- R-001: `bootc-image-builder` may not accept an unknown `ID` in os-release. Mitigation: build arg `OS_ID`
+- R-001 (**occurred 2026-12-16**): `bootc-image-builder` chooses its installer repositories from the image's os-release `ID`+`VERSION_ID`; for ISO builds `ID=obsydian` failed with
+  "requested repository not found: for distribution obsydian-44". The ISO payload is therefore built with `OS_ID=fedora` (NAME stays "OBSYDIAN OS").
+  Disk images (qcow2) accepted `ID=obsydian`. Revisit when bootc-image-builder supports a distro override. Original note: `bootc-image-builder` may not accept an unknown `ID` in os-release. Mitigation: build arg `OS_ID`
   (default `obsydian`); CI retries with `OS_ID=fedora` and records the fallback.
 - R-002: NVIDIA proprietary modules + Secure Boot need MOK/akmods signing: Phase 5.
 - R-003: Fedora tag/digest availability was not verifiable from the authoring sandbox.

@@ -51,12 +51,17 @@ jobs:
         run: |
           sudo podman build -f build/image/Containerfile \
             --build-arg BASE_IMAGE="$(cat build/image/base-image.lock)" \
-            --build-arg OS_ID=obsydian \
+            --build-arg OS_ID=fedora \
             --build-arg OBSYDIAN_VERSION="${{ steps.v.outputs.version }}" \
             --build-arg BUILD_COMMIT="${GITHUB_SHA::12}" \
             --build-arg SOURCE_DATE_EPOCH="$(git log -1 --pretty=%ct)" \
             --timestamp "$(git log -1 --pretty=%ct)" \
             -t ${IMAGE}:ci .
+      - name: Check the payload identity (user-facing name OBSYDIAN OS; machine ID fedora so bootc-image-builder finds its installer repositories)
+        run: |
+          sudo podman run --rm ${IMAGE}:ci cat /usr/lib/os-release | tee payload-os-release.txt
+          grep -q '^NAME="OBSYDIAN OS"$' payload-os-release.txt
+          grep -q '^ID=fedora$' payload-os-release.txt
       - name: Build CI-only update-test images v2 and v3
         run: |
           for v in 2 3; do sudo podman build -f build/image/Containerfile.ci --build-arg MARKER=$v -t ${IMAGE}:ci-test-v$v .; done
