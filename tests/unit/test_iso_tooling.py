@@ -217,6 +217,12 @@ class InstallHarnessHelperTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.t.compose_test_kickstart("%post\ntrue\n%end\n", REG, KEY, "10.0.2.2:5000")
 
+    def test_test_kickstart_follows_embedded_include(self):
+        embedded = "%include /run/install/repo/osbuild-base.ks\n%post\ntrue\n%end\n"
+        resolver = lambda path: b"ostreecontainer --url=/run/install/repo/container --transport=oci\n"
+        ks = self.t.compose_test_kickstart(embedded, REG, KEY, "10.0.2.2:5000", resolver)
+        self.assertIn("ostreecontainer --url=/run/install/repo/container --transport=oci", ks)
+
     def test_cmdline_points_installer_at_the_iso_and_the_ci_kickstart(self):
         c = self.t.kernel_cmdline("OBSYDIAN-OS-0.1", 8123)
         self.assertIn("inst.stage2=hd:LABEL=OBSYDIAN-OS-0.1", c)

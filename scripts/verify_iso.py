@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -61,6 +62,30 @@ def destructive_commands(ks: str) -> list[str]:
                 found.append(t.split()[0])
     return sorted(set(found))
 
+def kickstart_texts(ks: str, read_include) -> list[str]:
+    """Return an outer kickstart and recursively resolved %include files."""
+    texts = [ks]
+    seen = set()
+    pending = [ks]
+    while pending:
+        current = pending.pop()
+        for line in current.splitlines():
+            match = re.match(r"^\s*%include\s+(\S+)", line)
+            if not match:
+                continue
+            include = match.group(1)
+            for candidate in (include, "/" + Path(include).name):
+                if candidate in seen:
+                    continue
+                seen.add(candidate)
+                data = read_include(candidate)
+                if data is not None:
+                    text = data.decode(errors="replace")
+                    texts.append(text)
+                    pending.append(text)
+                    break
+    return texts
+
 def inspect(path: Path, expect_label_prefix: str = "OBSYDIAN", expect_interactive: bool = True) -> dict:
     rep: dict = {"file": path.name, "size_bytes": path.stat().st_size, "checks": {}, "errors": []}
     def check(name, ok, detail=""):
@@ -104,7 +129,8 @@ def inspect(path: Path, expect_label_prefix: str = "OBSYDIAN", expect_interactiv
             if ks is None:
                 check("release_kickstart_found", False, "no /osbuild.ks: cannot prove the installer will not wipe a disk unattended")
             else:
-                bad = destructive_commands(rep["embedded_kickstart"])
+                ks_texts = kickstart_texts(rep["embedded_kickstart"], lambda inner: read_file(iso, inner))
+                bad = sorted(set(command for text in ks_texts for command in destructive_commands(text)))
                 check("release_iso_is_interactive_never_auto_wipes", not bad, f"unattended kickstart commands present: {bad}")
     finally:
         iso.close()

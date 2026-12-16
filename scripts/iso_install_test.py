@@ -56,15 +56,32 @@ def volume_label(iso_path: Path) -> str:
     finally:
         iso.close()
 
-def find_ostreecontainer(ks_text: str) -> str | None:
+def find_ostreecontainer(ks_text: str, resolver=None, seen=None) -> str | None:
+    seen = set() if seen is None else seen
     for line in ks_text.splitlines():
         if re.match(r"^\s*ostreecontainer\b", line):
             return line.strip()
+    if resolver is None:
+        return None
+    for line in ks_text.splitlines():
+        match = re.match(r"^\s*%include\s+(\S+)", line)
+        if not match:
+            continue
+        include = match.group(1)
+        for candidate in (include, "/" + Path(include).name):
+            if candidate in seen:
+                continue
+            seen.add(candidate)
+            data = resolver(candidate)
+            if data is not None:
+                found = find_ostreecontainer(data.decode(errors="replace"), resolver, seen)
+                if found:
+                    return found
     return None
 
-def compose_test_kickstart(embedded_ks: str, registry: str, pubkey: str, local_registry: str) -> str:
+def compose_test_kickstart(embedded_ks: str, registry: str, pubkey: str, local_registry: str, resolver=None) -> str:
     """CI kickstart = our unattended commands + the `ostreecontainer` line that bootc-image-builder generated for this ISO."""
-    line = find_ostreecontainer(embedded_ks)
+    line = find_ostreecontainer(embedded_ks, resolver)
     if not line:
         raise RuntimeError("the ISO's embedded kickstart has no ostreecontainer line")
     base = ric.kickstart("test", registry, pubkey, local_registry)
@@ -161,7 +178,12 @@ def main() -> int:
         return 1
     (out / "embedded-osbuild.ks").write_bytes(emb)
     try:
-        ks = compose_test_kickstart(emb.decode(), a.registry, pubkey, a.local_registry)
+        def resolve_include(inner: str):
+            data = read_from_iso(iso, inner)
+            if data is not None:
+                return data
+            return read_from_iso(iso, "/" + Path(inner).name)
+        ks = compose_test_kickstart(emb.decode(), a.registry, pubkey, a.local_registry, resolve_include)
     except Exception as e:                                        # noqa: BLE001
         phase("embedded_kickstart_found", False, e)
         return 1
