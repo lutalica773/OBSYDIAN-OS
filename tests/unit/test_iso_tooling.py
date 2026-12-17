@@ -78,7 +78,7 @@ class IsoConfigTests(unittest.TestCase):
         with self.assertRaises(Exception):
             ric.validate("clearpart --nonsense-option\n")
 
-def make_iso(path: Path, uefi=True, label="OBSYDIAN-OS-0.1", with_kernel=True, ks=None):
+def make_iso(path: Path, uefi=True, label="OBSYDIAN-OS-0.1", with_kernel=True, ks=None, extra=None):
     iso = pycdlib.PyCdlib()
     iso.new(interchange_level=3, rock_ridge="1.09", vol_ident=label)
     iso.add_fp(io.BytesIO(b"\0" * 2048), 2048, "/BOOT.IMG;1", rr_name="boot.img")
@@ -93,6 +93,8 @@ def make_iso(path: Path, uefi=True, label="OBSYDIAN-OS-0.1", with_kernel=True, k
     if ks is not False:
         ks = (ks if ks is not None else b"ostreecontainer --url=/run/install/repo/container --transport=oci\n%post\ntrue\n%end\n")
         iso.add_fp(io.BytesIO(ks), len(ks), "/OSBUILD.KS;1", rr_name="osbuild.ks")
+    for isopath, (rr, data) in (extra or {}).items():
+        iso.add_fp(io.BytesIO(data), len(data), isopath, rr_name=rr)
     iso.write(str(path)); iso.close()
 
 @unittest.skipUnless(HAVE_CDLIB, "pycdlib not installed")
@@ -161,6 +163,26 @@ class VerifyIsoTests(unittest.TestCase):
             make_iso(p, ks=cmds + b"ostreecontainer --url=/x\n")
             self.assertEqual(verify_iso.inspect(p)["errors"], [], cmds)
 
+    def test_destructive_command_after_an_include_line_is_still_found(self):
+        # regression: the first version stopped scanning at ANY line starting with '%', including %include
+        self.assertEqual(verify_iso.destructive_commands("%include /x.ks\nclearpart --all\n"), ["clearpart"])
+        self.assertEqual(verify_iso.destructive_commands("%post\ntrue\n%end\nautopart\n"), ["autopart"])
+        self.assertEqual(verify_iso.destructive_commands("%post\nreboot\n%end\n"), [])
+
+    def test_wipe_commands_hidden_in_an_included_file_are_found(self):
+        p = self.d / "inc.iso"
+        make_iso(p, ks=b"%include /run/install/repo/osbuild-base.ks\n%post\ntrue\n%end\n", extra={"/OSBUILD_BASE.KS;1": ("osbuild-base.ks", b"clearpart --all\nautopart\nostreecontainer --url=/x\n")})
+        errs = verify_iso.inspect(p)["errors"]
+        self.assertTrue(any("never_auto_wipes" in e and "clearpart" in e for e in errs), errs)
+
+    def test_included_kickstarts_are_saved_for_review(self):
+        p = self.d / "inc2.iso"
+        make_iso(p, ks=b"%include /run/install/repo/osbuild-base.ks\n", extra={"/OSBUILD_BASE.KS;1": ("osbuild-base.ks", b"ostreecontainer --url=/x\n")})
+        rep = verify_iso.inspect(p)
+        self.assertEqual(rep["errors"], [], rep["errors"])
+        verify_iso.write_outputs(p, rep, self.d / "o3", "0.1")
+        self.assertIn("ostreecontainer", (self.d / "o3" / "embedded-includes" / "osbuild-base.ks").read_text())
+
     def test_post_script_commands_are_not_mistaken_for_installer_commands(self):
         p = self.d / "post.iso"
         make_iso(p, ks=b"ostreecontainer --url=/x\n%post\nreboot\nautopart\n%end\n")
@@ -217,6 +239,20 @@ class InstallHarnessHelperTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.t.compose_test_kickstart("%post\ntrue\n%end\n", REG, KEY, "10.0.2.2:5000")
 
+    def test_test_kickstart_follows_embedded_include(self):
+        embedded = "%include /run/install/repo/osbuild-base.ks\n%post\ntrue\n%end\n"
+        resolver = lambda path: b"ostreecontainer --url=/run/install/repo/container --transport=oci\n"
+        ks = self.t.compose_test_kickstart(embedded, REG, KEY, "10.0.2.2:5000", resolver)
+        self.assertIn("ostreecontainer --url=/run/install/repo/container --transport=oci", ks)
+
+    def test_include_resolution_does_not_loop_forever(self):
+        calls = []
+        def resolver(path):
+            calls.append(path)
+            return b"%include /a.ks\n"
+        self.assertIsNone(self.t.find_ostreecontainer("%include /a.ks\n", resolver))
+        self.assertLess(len(calls), 10)
+
     def test_cmdline_points_installer_at_the_iso_and_the_ci_kickstart(self):
         c = self.t.kernel_cmdline("OBSYDIAN-OS-0.1", 8123)
         self.assertIn("inst.stage2=hd:LABEL=OBSYDIAN-OS-0.1", c)
@@ -262,7 +298,10 @@ class WorkflowTests(unittest.TestCase):
         self.assertLess(t.index("iso_install_test.py"), t.index("name: OBSYDIAN-OS-"))
 
     def test_publishing_only_on_version_tags(self):
-        import yaml
+        try:
+            import yaml
+        except ImportError:
+            self.skipTest("PyYAML not installed (CI has it)")
         d = yaml.safe_load(self.WF.read_text())
         for step in d["jobs"]["build-iso"]["steps"]:
             n = step.get("name", "") + step.get("uses", "")

@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -47,19 +48,56 @@ def read_file(iso: "pycdlib.PyCdlib", inner: str) -> bytes | None:
             continue
     return None
 
+SECTION_START = re.compile(r"^%(pre|pre-install|post|packages|onerror|traceback|addon|anaconda)\b")
+
 def destructive_commands(ks: str) -> list[str]:
-    """Kickstart commands that would make the installer act without asking the user (wipe disks, create accounts, reboot)."""
-    found = []
+    """Kickstart commands that would make the installer act without asking the user (wipe disks, reboot).
+    Lines inside %pre/%post/%packages/... sections (until %end) are scripts, not installer commands; `%include` lines are not sections."""
+    found, in_section = [], False
     for line in ks.splitlines():
         t = line.strip()
         if not t or t.startswith("#"):
             continue
+        if in_section:
+            in_section = t != "%end"
+            continue
+        if SECTION_START.match(t):
+            in_section = True
+            continue
         if t.startswith("%"):
-            break                                              # %post/%pre bodies are scripts, not installer commands
+            continue                                           # %include, %end
         for word in DESTRUCTIVE_KICKSTART:
-            if t == word.strip() or t.startswith(word if word.endswith(" ") else word + " ") or t == word:
+            if t == word.strip() or t.startswith(word if word.endswith(" ") else word + " "):
                 found.append(t.split()[0])
     return sorted(set(found))
+
+def kickstart_includes(ks: str, read_include) -> dict[str, str]:
+    """Recursively resolve %include files of a kickstart: {path-as-found: text}."""
+    out: dict[str, str] = {}
+    seen: set[str] = set()
+    pending = [ks]
+    while pending:
+        current = pending.pop()
+        for line in current.splitlines():
+            match = re.match(r"^\s*%include\s+(\S+)", line)
+            if not match:
+                continue
+            include = match.group(1)
+            for candidate in (include, "/" + Path(include).name):
+                if candidate in seen:
+                    continue
+                seen.add(candidate)
+                data = read_include(candidate)
+                if data is not None:
+                    text = data.decode(errors="replace")
+                    out[candidate] = text
+                    pending.append(text)
+                    break
+    return out
+
+def kickstart_texts(ks: str, read_include) -> list[str]:
+    """The outer kickstart plus every recursively included file."""
+    return [ks, *kickstart_includes(ks, read_include).values()]
 
 def inspect(path: Path, expect_label_prefix: str = "OBSYDIAN", expect_interactive: bool = True) -> dict:
     rep: dict = {"file": path.name, "size_bytes": path.stat().st_size, "checks": {}, "errors": []}
@@ -104,7 +142,9 @@ def inspect(path: Path, expect_label_prefix: str = "OBSYDIAN", expect_interactiv
             if ks is None:
                 check("release_kickstart_found", False, "no /osbuild.ks: cannot prove the installer will not wipe a disk unattended")
             else:
-                bad = destructive_commands(rep["embedded_kickstart"])
+                incs = kickstart_includes(rep["embedded_kickstart"], lambda inner: read_file(iso, inner))
+                rep["embedded_includes"] = incs
+                bad = sorted(set(c for text in [rep["embedded_kickstart"], *incs.values()] for c in destructive_commands(text)))
                 check("release_iso_is_interactive_never_auto_wipes", not bad, f"unattended kickstart commands present: {bad}")
     finally:
         iso.close()
@@ -122,6 +162,9 @@ def write_outputs(iso_path: Path, report: dict, out_dir: Path, version: str, ext
     if report.get("embedded_kickstart"):
         (out_dir / "embedded-osbuild.ks").write_text(report["embedded_kickstart"])
     report.pop("embedded_kickstart", None)
+    for name, text in (report.pop("embedded_includes", None) or {}).items():      # keep every kickstart the installer will read
+        d = out_dir / "embedded-includes"; d.mkdir(exist_ok=True)
+        (d / Path(name).name).write_text(text)
     (out_dir / "iso-structure-report.json").write_text(json.dumps(report, indent=2) + "\n")
 
 def main() -> int:
