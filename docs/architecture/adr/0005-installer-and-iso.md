@@ -33,6 +33,17 @@ ISO payload sets `ID=fedora` while `NAME`, `PRETTY_NAME`, `LOGO` and `OBSYDIAN_*
 so installed systems report `ID=fedora`. Installer safety: BIB's `anaconda-iso` can be unattended (first disk); our kickstart contains no disk,
 account or reboot commands, and `verify_iso.py` fails the build if the embedded kickstart does.
 
+## Findings from the first real ISO (commit cc4b0e0)
+- bootc-image-builder needs `--rootfs xfs` and an os-release `ID` it knows (ADR-001 R-001); both fixed.
+- The embedded kickstart is `/osbuild.ks`, which `%include`s `/run/install/repo/osbuild-base.ks` (the generated `ostreecontainer` line and a
+  `bootc switch --mutate-in-place ... localhost/obsydian-os:ci` in `%post`). Our `%post` runs after it and re-points the image to ghcr.io.
+- The ISO label is `Fedora-S-dvd-x86_64-44` (set by the builder, not branded). GRUB entries, the Anaconda title and boot text read "OBSYDIAN OS 44";
+  the Anaconda sidebar still shows the Fedora logo and blue theme.
+- By default `anaconda-iso` enables too few Anaconda modules: the summary showed no Language, Keyboard or Time & Date. The config now enables
+  `org.fedoraproject.Anaconda.Modules.Localization` and `...Timezone` (Fedora bug 2436674 describes the same default).
+- Upstream now also offers a `bootc-installer` type (an installer built from a container that has Anaconda inside). That would allow a fully branded
+  installer environment; evaluate it for option B before writing any custom installer code.
+
 ## Test strategy
 - Static: kickstart syntax (pykickstart), ISO9660/El Torito/UEFI entry checks, "not a renamed disk image" checks, checksum + manifest.
 - Dynamic (CI, QEMU/OVMF UEFI): boot the ISO and capture installer screenshots; unattended install of the *release payload* into a blank

@@ -15,7 +15,7 @@ Premium, secure, high-performance Linux gaming OS. Integrated assistant: **OBSYD
 | Desktop look | Verified by screenshots: theme, wallpaper, "OBSYDIAN OS" top panel, floating dock with 4 launchers, OBSYDIAN login wallpaper | `desktop-screenshots` |
 | OBSYDIAN launcher / OBSYDI AI sidebar | UI components built and tested offscreen; **not yet in the desktop** (stock launcher is used); the AI sidebar is a labelled visual prototype | `applications/shell` |
 | Boot splash | Written; **not in the verified image** (check reports "not installed") | `verification-report.json` |
-| Installer ISO | Pipeline written and its tooling unit-tested; **no ISO has been built or booted yet** | none |
+| Installer ISO | **Built and verified in QEMU/KVM UEFI** (first run, commit `cc4b0e0`): 4.6 GB, BIOS+UEFI, branded boot menu, graphical Anaconda, unattended install of the release payload, installed system passes the 8-phase suite. **Not verified:** VirtualBox, interactive screens, Secure Boot, hardware, updates from ghcr.io | `iso-test-reports` |
 | Recovery | Command-line tool (`obsydian-recovery`) verified present in the image; no standalone recovery environment | `verification-report.json` |
 | Hardware validated / production ready | **No / No** | none |
 

@@ -170,6 +170,10 @@ def main() -> int:
             best = max(best, screen_activity(png))
     alive = vm.alive()
     vm.hard_kill()
+    try:
+        (out / "installer-uefi-serial.log").write_bytes((vm.work / "serial-uefi.log").read_bytes())
+    except OSError:
+        pass
     phase("uefi_boot_iso", alive and best > 0.05, f"qemu alive={alive}, max non-black fraction={best:.2f} (review installer-uefi-*.png)")
 
     # ---- 2. unattended install into a blank disk using the ISO's own kernel + initrd

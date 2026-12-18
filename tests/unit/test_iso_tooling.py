@@ -37,6 +37,12 @@ class IsoConfigTests(unittest.TestCase):
             got = tomllib.loads(toml)["customizations"]["installer"]["kickstart"]["contents"]
             self.assertEqual(got.lstrip("\n"), ric.kickstart(mode, REG, KEY if mode == "test" else None))
 
+    def test_interactive_iso_enables_language_keyboard_and_timezone_screens(self):
+        cfg = tomllib.loads(ric.render("interactive", REG))
+        mods = cfg["customizations"]["installer"]["modules"]["enable"]
+        self.assertIn("org.fedoraproject.Anaconda.Modules.Localization", mods)    # real ISO: these screens were missing
+        self.assertIn("org.fedoraproject.Anaconda.Modules.Timezone", mods)
+
     def test_no_user_customization_combined_with_kickstart(self):
         self.assertNotIn("customizations.user", ric.render("test", REG, KEY))
 

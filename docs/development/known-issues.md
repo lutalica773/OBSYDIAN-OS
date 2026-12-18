@@ -2,7 +2,7 @@
 
 | # | Issue | Impact | Next step |
 |---|---|---|---|
-| 1 | Installer ISO never built or booted | no installable media yet | run the "Build OBSYDIAN OS installer ISO" workflow; send `iso-test-reports` |
+| 1 | ISO verified in QEMU only | VirtualBox, Secure Boot, real hardware unknown | manual procedure in docs/installation/iso-verification.md |
 | 2 | Boot splash not in the verified image | boot shows raw systemd text | apply/merge the boot-splash step; the suite will then pass instead of skip |
 | 3 | Stock Kickoff launcher in the session | start menu differs from the design | wrap `applications/shell` as a Plasma widget |
 | 4 | First-boot setup wizard uses the stock Fedora background and "Plasma Desktop" wording | brand break on first boot | installer phase (Anaconda creates the user; wizard is disabled after ISO installs) |
@@ -11,3 +11,7 @@
 | 7 | 10 journal errors per boot, unbaselined | possible hidden faults | capture the list and baseline it |
 | 8 | No physical hardware tested; VirtualBox, Secure Boot, NVIDIA untested | no hardware claims possible | manual procedure in docs/installation/iso-verification.md |
 | 9 | Shutdown phase checks QEMU exit only | clean unmount not proven | add a check of the previous boot's journal for a clean shutdown |
+| 10 | Interactive installer lacked Language/Keyboard/Time & Date screens | requirement not met by the first ISO | modules enabled in the config; confirm in the next ISO's screenshots |
+| 11 | Installer sidebar shows the Fedora logo/theme; ISO label is `Fedora-S-dvd-x86_64-44` | partial branding | evaluate `bootc-installer` (ADR-005) |
+| 12 | Installed systems point updates at `ghcr.io/lutalica773/obsydian-os:latest`, which exists only after a tagged release | `bootc upgrade` fails until then | publish the first tagged release (parts: the ISO is ~4.6 GB, 3 release assets) |
+| 13 | Install test used a CI kickstart (local registry), not the release kickstart's `%post` | the ghcr switch path is untested | exercise it after the first publish |

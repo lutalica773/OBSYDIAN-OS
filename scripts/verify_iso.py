@@ -102,7 +102,7 @@ def kickstart_texts(ks: str, read_include) -> list[str]:
 def inspect(path: Path, expect_label_prefix: str = "OBSYDIAN", expect_interactive: bool = True) -> dict:
     rep: dict = {"file": path.name, "size_bytes": path.stat().st_size, "checks": {}, "errors": []}
     def check(name, ok, detail=""):
-        rep["checks"][name] = {"ok": bool(ok), "detail": str(detail)}
+        rep["checks"][name] = {"ok": bool(ok), "detail": "" if ok and str(detail) in ("missing", "no boot catalog") else str(detail)}
         if not ok:
             rep["errors"].append(f"{name}: {detail}")
     with path.open("rb") as f:
