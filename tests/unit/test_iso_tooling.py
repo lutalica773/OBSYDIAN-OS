@@ -322,6 +322,46 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("password:", t.lower())
         self.assertIn("secrets.GITHUB_TOKEN", t)
 
+class ProbeSummaryTests(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+        import summarize_probe as sp
+        self.sp = sp
+        self.d = Path(tempfile.mkdtemp())
+
+    def report(self, name, mem, disk, status, detail):
+        (self.d / name).mkdir()
+        (self.d / name / "iso-install-report.json").write_text(json.dumps({
+            "config": {"memory_mb": mem, "disk_gb": disk},
+            "phases": [{"name": "unattended_install", "status": status, "detail": detail}]}))
+
+    def test_summary_lists_measured_combinations_and_minimums(self):
+        self.report("a", 4096, 24, "pass", "finished=True exit=0 seconds=190 out_of_space_in_log=False")
+        self.report("b", 3072, 24, "fail", "finished=True exit=1 seconds=95 out_of_space_in_log=True")
+        self.report("c", 6144, 40, "pass", "finished=True exit=0 seconds=170 out_of_space_in_log=False")
+        rows = self.sp.load(self.d)
+        self.assertEqual([(r["memory_mb"], r["result"]) for r in rows], [(3072, "fail"), (4096, "pass"), (6144, "pass")])
+        self.assertTrue(rows[0]["out_of_space_seen"])
+        mins = self.sp.minimums(rows)
+        self.assertEqual(mins["smallest_passing_memory_mb"], 4096)
+        self.assertEqual(mins["smallest_passing_disk_gb"], 24)
+        self.assertEqual(self.sp.main([str(self.d)]), 0)
+        self.assertIn("| 3072 | 24 | fail |", (self.d / "probe-summary.md").read_text())
+
+    def test_nothing_measured_means_no_claims(self):
+        self.assertEqual(self.sp.minimums(self.sp.load(self.d))["smallest_passing_memory_mb"], None)
+
+class ProbeWorkflowTests(unittest.TestCase):
+    def test_probe_is_non_gating_and_skips_the_screenshot_phase(self):
+        t = (Path(__file__).resolve().parents[2] / ".github/workflows/build-iso.yml").read_text()
+        i = t.index("Resource probe")
+        step = t[i:i + 1400]
+        self.assertIn("continue-on-error: true", step)
+        self.assertIn("--skip-uefi", step)
+        self.assertIn("--skip-verify", step)
+        self.assertIn("summarize_probe.py", step)
+        self.assertIn("iso-probe/", t[t.index("name: iso-test-reports"):t.index("name: iso-test-reports") + 300])
+
 class FakeRunner:
     def __init__(self, status=None, rc_rollback=0):
         self.calls, self.status, self.rc_rollback = [], status, rc_rollback

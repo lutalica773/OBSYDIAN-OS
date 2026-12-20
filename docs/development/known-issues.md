@@ -15,3 +15,4 @@
 | 11 | Installer sidebar shows the Fedora logo/theme; ISO label is `Fedora-S-dvd-x86_64-44` | partial branding | evaluate `bootc-installer` (ADR-005) |
 | 12 | Installed systems point updates at `ghcr.io/lutalica773/obsydian-os:latest`, which exists only after a tagged release | `bootc upgrade` fails until then | publish the first tagged release (parts: the ISO is ~4.6 GB, 3 release assets) |
 | 13 | Install test used a CI kickstart (local registry), not the release kickstart's `%post` | the ghcr switch path is untested | exercise it after the first publish |
+| 14 | VirtualBox users reported "not enough free space" with 25 GB and 200 GB disks | install blocked | hypothesis: installer RAM (embedded ~5 GB image; known Anaconda issue RHEL-80695/94563); CI probe measures the thresholds; collect exact message + VM RAM |

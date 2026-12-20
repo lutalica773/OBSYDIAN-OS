@@ -14,6 +14,7 @@ import http.server
 import json
 import re
 import shlex
+import shutil
 import socket
 import socketserver
 import subprocess
@@ -124,13 +125,22 @@ def main() -> int:
     ap.add_argument("--outdir", default="iso-test")
     ap.add_argument("--install-timeout", type=int, default=3000)
     ap.add_argument("--skip-verify", action="store_true")
+    ap.add_argument("--skip-uefi", action="store_true", help="skip the screenshot boot (resource probes only need the install)")
+    ap.add_argument("--memory-mb", type=int, default=6144, help="RAM of the installer VM (CI default 6144, the tested value)")
+    ap.add_argument("--disk-gb", type=int, default=24, help="size of the blank target disk")
     ap.add_argument("--ovmf-code", default="/usr/share/OVMF/OVMF_CODE_4M.fd")
     ap.add_argument("--ovmf-vars", default="/usr/share/OVMF/OVMF_VARS_4M.fd")
     a = ap.parse_args()
+    work = Path(tempfile.mkdtemp(prefix="obsydian-isotest-"))
+    try:
+        return _run(a, work)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)          # each run leaves several GB of disk images otherwise
+
+def _run(a, work: Path) -> int:
     iso, out = Path(a.iso), Path(a.outdir)
     out.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="obsydian-isotest-"))
-    report: dict = {"phases": []}
+    report: dict = {"config": {"memory_mb": a.memory_mb, "disk_gb": a.disk_gb}, "phases": []}
     def phase(name, ok, detail="", **extra):
         report["phases"].append({"name": name, "status": "pass" if ok else "fail", "detail": str(detail)[:500], **extra})
         print(("PASS " if ok else "FAIL ") + name, "" if ok else detail)
@@ -140,41 +150,42 @@ def main() -> int:
     label = volume_label(iso)
 
     # ---- 1. UEFI boot of the ISO itself
-    blank = work / "uefi-probe.qcow2"
-    subprocess.run(["qemu-img", "create", "-f", "qcow2", str(blank), "8G"], check=True, capture_output=True)
-    vm = DesktopVM(str(blank), a.key, 2224, work, a.ovmf_code, a.ovmf_vars)
-    vm.cdrom = iso
-    _orig = vm.start
-    def start_with_cdrom():
-        vm.boots += 1
-        accel, cpu = ("kvm", "host") if vm.kvm else ("tcg", "max")
-        vm.mon = vm.work / f"mon{vm.boots}.sock"
-        args = ["qemu-system-x86_64", "-machine", f"q35,accel={accel}", "-cpu", cpu, "-smp", "2", "-m", "4096",
-                "-drive", f"if=pflash,format=raw,readonly=on,file={vm.ovmf_code}", "-drive", f"if=pflash,format=raw,file={vm.vars}",
-                "-drive", f"file={vm.disk},if=virtio,format=qcow2", "-cdrom", str(iso), "-boot", "order=dc",
-                "-device", "virtio-vga", "-display", "none", "-monitor", f"unix:{vm.mon},server,nowait",
-                "-serial", f"file:{vm.work}/serial-uefi.log"]
-        vm.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=open(vm.work / "qemu-uefi.err", "w"))
-        for _ in range(50):
-            if vm.mon.exists():
+    if not a.skip_uefi:
+        blank = work / "uefi-probe.qcow2"
+        subprocess.run(["qemu-img", "create", "-f", "qcow2", str(blank), "8G"], check=True, capture_output=True)
+        vm = DesktopVM(str(blank), a.key, 2224, work, a.ovmf_code, a.ovmf_vars)
+        vm.cdrom = iso
+        _orig = vm.start
+        def start_with_cdrom():
+            vm.boots += 1
+            accel, cpu = ("kvm", "host") if vm.kvm else ("tcg", "max")
+            vm.mon = vm.work / f"mon{vm.boots}.sock"
+            args = ["qemu-system-x86_64", "-machine", f"q35,accel={accel}", "-cpu", cpu, "-smp", "2", "-m", "4096",
+                    "-drive", f"if=pflash,format=raw,readonly=on,file={vm.ovmf_code}", "-drive", f"if=pflash,format=raw,file={vm.vars}",
+                    "-drive", f"file={vm.disk},if=virtio,format=qcow2", "-cdrom", str(iso), "-boot", "order=dc",
+                    "-device", "virtio-vga", "-display", "none", "-monitor", f"unix:{vm.mon},server,nowait",
+                    "-serial", f"file:{vm.work}/serial-uefi.log"]
+            vm.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=open(vm.work / "qemu-uefi.err", "w"))
+            for _ in range(50):
+                if vm.mon.exists():
+                    break
+                time.sleep(0.1)
+        start_with_cdrom()
+        best = 0.0
+        for i in range(12):                                           # ~4 minutes of screenshots
+            time.sleep(20)
+            if not vm.alive():
                 break
-            time.sleep(0.1)
-    start_with_cdrom()
-    best = 0.0
-    for i in range(12):                                           # ~4 minutes of screenshots
-        time.sleep(20)
-        if not vm.alive():
-            break
-        png = out / f"installer-uefi-{i:02d}.png"
-        if vm.shot(png):
-            best = max(best, screen_activity(png))
-    alive = vm.alive()
-    vm.hard_kill()
-    try:
-        (out / "installer-uefi-serial.log").write_bytes((vm.work / "serial-uefi.log").read_bytes())
-    except OSError:
-        pass
-    phase("uefi_boot_iso", alive and best > 0.05, f"qemu alive={alive}, max non-black fraction={best:.2f} (review installer-uefi-*.png)")
+            png = out / f"installer-uefi-{i:02d}.png"
+            if vm.shot(png):
+                best = max(best, screen_activity(png))
+        alive = vm.alive()
+        vm.hard_kill()
+        try:
+            (out / "installer-uefi-serial.log").write_bytes((vm.work / "serial-uefi.log").read_bytes())
+        except OSError:
+            pass
+        phase("uefi_boot_iso", alive and best > 0.05, f"qemu alive={alive}, max non-black fraction={best:.2f} (review installer-uefi-*.png)")
 
     # ---- 2. unattended install into a blank disk using the ISO's own kernel + initrd
     emb = read_from_iso(iso, "/osbuild.ks")
@@ -202,12 +213,12 @@ def main() -> int:
             return 1
         dest.write_bytes(data)
     disk = work / "installed.qcow2"
-    subprocess.run(["qemu-img", "create", "-f", "qcow2", str(disk), "24G"], check=True, capture_output=True)
+    subprocess.run(["qemu-img", "create", "-f", "qcow2", str(disk), f"{a.disk_gb}G"], check=True, capture_output=True)
     vars_copy = work / "install-vars.fd"
     vars_copy.write_bytes(Path(a.ovmf_vars).read_bytes())
     kvm = Path("/dev/kvm").exists() and __import__("os").access("/dev/kvm", __import__("os").W_OK)
     args = ["qemu-system-x86_64", "-machine", f"q35,accel={'kvm' if kvm else 'tcg'}", "-cpu", "host" if kvm else "max",
-            "-smp", "4", "-m", "6144",
+            "-smp", "4", "-m", str(a.memory_mb),
             "-drive", f"if=pflash,format=raw,readonly=on,file={a.ovmf_code}", "-drive", f"if=pflash,format=raw,file={vars_copy}",
             "-drive", f"file={disk},if=virtio,format=qcow2", "-cdrom", str(iso),
             "-kernel", str(kern), "-initrd", str(initrd), "-append", kernel_cmdline(label, port),
@@ -222,8 +233,10 @@ def main() -> int:
     srv.shutdown()
     serial = (out / "install-serial.log").read_text(errors="replace") if (out / "install-serial.log").exists() else ""
     crashed = bool(re.search(r"Traceback \(most recent call last\)|anaconda.*(fatal|critical)", serial, re.I))
-    phase("unattended_install", finished and rc == 0 and not crashed,
-          f"finished={finished} exit={rc} seconds={int(time.time()-t0)} crashed_in_log={crashed} (see install-serial.log)")
+    nospace = bool(re.search(r"no space left on device|not enough (free )?space|insufficient (disk )?space", serial, re.I))
+    phase("unattended_install", finished and rc == 0 and not crashed and not nospace,
+          f"finished={finished} exit={rc} seconds={int(time.time()-t0)} crashed_in_log={crashed} out_of_space_in_log={nospace} "
+          f"memory_mb={a.memory_mb} disk_gb={a.disk_gb} (see install-serial.log)")
     if not (finished and rc == 0):
         return 1
 

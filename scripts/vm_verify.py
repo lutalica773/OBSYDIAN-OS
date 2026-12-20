@@ -192,6 +192,8 @@ def suite(vm, marker: tuple[str, ...], entries) -> list[Check]:
     rc, out = vm.ssh("obsydian", "cat /usr/share/obsydian/ci-marker 2>/dev/null")
     got = out.strip() if rc == 0 else ""                 # "" = no marker file (the release image carries none)
     add("image_version_marker", got in marker, f"expected one of {marker}, got {got!r}")
+    rc, out = vm.ssh("obsydian", "df -BM --output=target,size,used,avail / /var /boot /boot/efi 2>/dev/null | tr -s ' ' | tr '\\n' ';'; free -m | awk 'NR==2{print \"RAM total/used MiB:\", $2, $3}'")
+    info("disk_and_memory_use", out)
     rc, out = vm.ssh("obsydian", "obsydian-recovery reinstall-help | head -1")
     add("recovery_tool_installed", rc == 0 and "Reinstall" in out, out)
     rc, out = vm.ssh("obsydian", "getent hosts ghcr.io")
