@@ -50,7 +50,7 @@ class FakeVM:
         if "kcm-about-distrorc" in cmd: return 0, "OBSYDIAN OS"
         if "zz-obsydian.conf" in cmd: return 0, "yes"
         if "obsydian.mo" in cmd: return 0, "yes"
-        if "locale.conf" in cmd: return 0, "1\nLANG=en_US.UTF-8"
+        if "locale.conf" in cmd: return 0, "LANG=en_US.UTF-8"
         return 0, "0"
 
 def by_name(checks): return {c.name: c for c in checks}
@@ -103,8 +103,23 @@ class DesktopDefaultsTests(unittest.TestCase):
         self.assertEqual(c["slovenian_catalog_installed"].status, "fail")
 
     def test_non_english_default_detected(self):
-        c = by_name(vv.suite(FakeVM({"locale.conf": (0, "1\nLANG=sl_SI.UTF-8")}), ("1",), ENTRIES))
+        c = by_name(vv.suite(FakeVM({"locale.conf": (0, "LANG=sl_SI.UTF-8")}), ("1",), ENTRIES))
         self.assertEqual(c["default_language_english"].status, "fail")
+
+class LocaleFormatTests(unittest.TestCase):
+    def test_remote_command_strips_quotes_so_anaconda_written_value_passes(self):
+        # real ISO run: Anaconda wrote LANG="en_US.UTF-8"; the command must normalise it (checked against the real shell here)
+        import subprocess, tempfile
+        captured = {}
+        class Cap(FakeVM):
+            def ssh(self, user, cmd, timeout=90):
+                if "locale.conf" in cmd:
+                    captured["cmd"] = cmd
+                return super().ssh(user, cmd, timeout)
+        vv.suite(Cap(), ("1",), ENTRIES)
+        f = tempfile.NamedTemporaryFile("w", suffix=".conf", delete=False); f.write('LANG="en_US.UTF-8"\n'); f.close()
+        out = subprocess.run(["bash", "-c", captured["cmd"].replace("/etc/locale.conf", f.name)], capture_output=True, text=True).stdout.strip()
+        self.assertEqual(out, "LANG=en_US.UTF-8")
 
 class IsoInstallModeTests(unittest.TestCase):
     def test_release_image_without_marker_accepted_only_in_baseline_absent_mode(self):

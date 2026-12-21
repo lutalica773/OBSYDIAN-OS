@@ -184,8 +184,9 @@ def suite(vm, marker: tuple[str, ...], entries) -> list[Check]:
     info("display_manager", out or "unknown")
     rc, out = vm.ssh("obsydian", "test -f /usr/share/locale/sl/LC_MESSAGES/obsydian.mo && echo yes")
     add("slovenian_catalog_installed", out == "yes", out)
-    rc, out = vm.ssh("obsydian", "grep -c '' /etc/locale.conf && grep '^LANG=' /etc/locale.conf")
-    add("default_language_english", "LANG=en_US.UTF-8" in out, out)
+    # Anaconda (Localization module) rewrites /etc/locale.conf and may quote the value: LANG="en_US.UTF-8"
+    rc, out = vm.ssh("obsydian", "grep -h '^LANG=' /etc/locale.conf | tail -1 | tr -d '\"'")
+    add("default_language_english", out.strip() == "LANG=en_US.UTF-8", out)
     # image identity / stability
     rc, out = vm.ssh("citest", "sudo -n bootc status --json", timeout=120)
     add("bootc_status_healthy", rc == 0 and booted_image(out) != "", out[:200])

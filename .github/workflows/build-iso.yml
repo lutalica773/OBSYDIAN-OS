@@ -87,6 +87,7 @@ jobs:
           mv "$SRC" "${{ steps.v.outputs.iso }}"
           ls -lh "${{ steps.v.outputs.iso }}"; df -h /
       - name: Verify ISO structure, checksum and manifest
+        id: iso_verify
         run: |
           python3 scripts/verify_iso.py "${{ steps.v.outputs.iso }}" --out-dir iso-report --version "${{ steps.v.outputs.version }}" \
             --extra "{\"commit\": \"${GITHUB_SHA}\", \"base_image\": \"$(cat build/image/base-image.lock)\", \"installer\": \"Anaconda via bootc-image-builder\", \"bib_image\": \"${BIB_IMAGE}\"}"
@@ -97,12 +98,15 @@ jobs:
           sudo podman image prune -f || true
           df -h /
       - name: ISO install test (UEFI boot, unattended install, boot installed system, full verification)
+        id: install_test
+        continue-on-error: true
         run: |
           ssh-keygen -t ed25519 -N '' -f ci_key -C ci@obsydian
           chmod 600 ci_key
           python3 scripts/iso_install_test.py --iso "${{ steps.v.outputs.iso }}" --key ci_key \
             --registry "${{ steps.v.outputs.registry }}:latest" --outdir iso-test
       - name: Resource probe (measures the minimum RAM and disk for a real install; does not gate the build)
+        if: always() && steps.iso_verify.outcome == 'success'
         continue-on-error: true
         run: |
           for combo in "3072 24" "4096 24" "4096 16" "8192 40"; do
@@ -120,18 +124,36 @@ jobs:
             iso-report/
             iso-test/
             iso-probe/
+      - name: Write STATUS.txt (what was and was not verified for this exact ISO)
+        if: always() && steps.iso_verify.outcome == 'success'
+        run: |
+          cat > STATUS.txt <<TXT
+          ISO: ${{ steps.v.outputs.iso }}
+          Structure check (ISO9660 + El Torito + UEFI + kickstart safety): ${{ steps.iso_verify.outcome }}
+          Install test (QEMU UEFI, unattended install + full verification of the installed system): ${{ steps.install_test.outcome }}
+          If the install test is not "success", this ISO is UNVERIFIED: read iso-test-reports before using it.
+          Not covered by any CI test: VirtualBox, Secure Boot, real hardware, the interactive installer clicks.
+          TXT
+          sed -i 's/^          //' STATUS.txt
+          cat STATUS.txt
       - uses: actions/upload-artifact@v4
-        if: success()
+        if: always() && steps.iso_verify.outcome == 'success'
         with:
           name: OBSYDIAN-OS-${{ steps.v.outputs.version }}-x86_64-iso
           path: |
             ${{ steps.v.outputs.iso }}
             ${{ steps.v.outputs.iso }}.sha256
             iso-report/iso-manifest.json
+            STATUS.txt
           retention-days: 14
           compression-level: 0
+      - name: Fail the run if the install test failed
+        if: steps.install_test.outcome == 'failure'
+        run: |
+          echo "The install test failed. The ISO artifact was still uploaded (with STATUS.txt) so it can be inspected." >&2
+          exit 1
       - name: Publish container image to ghcr.io and sign it (tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && steps.install_test.outcome == 'success'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | skopeo login ghcr.io -u "${{ github.actor }}" --password-stdin
           for t in "${{ steps.v.outputs.version }}" latest; do
@@ -139,14 +161,14 @@ jobs:
           done
           echo "IMAGE_DIGEST=$(skopeo inspect --format '{{.Digest}}' docker://${{ steps.v.outputs.registry }}:${{ steps.v.outputs.version }})" >> "$GITHUB_ENV"
       - uses: sigstore/cosign-installer@v3
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && steps.install_test.outcome == 'success'
       - name: Sign the published image (keyless)
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && steps.install_test.outcome == 'success'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | cosign login ghcr.io -u "${{ github.actor }}" --password-stdin
           cosign sign --yes "${{ steps.v.outputs.registry }}@${IMAGE_DIGEST}"
       - name: "GitHub Release (ISO split into parts because release assets are limited to 2 GiB each)"
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && steps.install_test.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

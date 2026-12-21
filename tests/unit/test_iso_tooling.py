@@ -351,6 +351,39 @@ class ProbeSummaryTests(unittest.TestCase):
     def test_nothing_measured_means_no_claims(self):
         self.assertEqual(self.sp.minimums(self.sp.load(self.d))["smallest_passing_memory_mb"], None)
 
+class ArtifactPolicyTests(unittest.TestCase):
+    WF = Path(__file__).resolve().parents[2] / ".github/workflows/build-iso.yml"
+
+    def steps(self):
+        try:
+            import yaml
+        except ImportError:
+            self.skipTest("PyYAML not installed (CI has it)")
+        return yaml.safe_load(self.WF.read_text())["jobs"]["build-iso"]["steps"]
+
+    def test_iso_is_uploaded_even_when_the_install_test_fails_and_says_so(self):
+        up = next(s for s in self.steps() if "OBSYDIAN-OS-" in str(s.get("with", {}).get("name", "")))
+        self.assertIn("always()", up["if"])
+        self.assertIn("iso_verify.outcome == 'success'", up["if"])      # only a structurally valid ISO is offered
+        self.assertIn("STATUS.txt", up["with"]["path"])
+
+    def test_install_test_does_not_silently_pass_the_run(self):
+        steps = self.steps()
+        it = next(s for s in steps if s.get("id") == "install_test")
+        self.assertTrue(it["continue-on-error"])
+        gate = next(s for s in steps if "Fail the run" in s.get("name", ""))
+        self.assertIn("install_test.outcome == 'failure'", gate["if"])
+
+    def test_probe_runs_even_after_a_failed_install_test(self):
+        probe = next(s for s in self.steps() if s.get("name", "").startswith("Resource probe"))
+        self.assertIn("always()", probe["if"])
+
+    def test_nothing_is_published_unless_the_install_test_passed(self):
+        for s in self.steps():
+            n = s.get("name", "") + s.get("uses", "")
+            if any(k in n for k in ("Publish container", "Sign the published", "GitHub Release", "cosign")):
+                self.assertIn("install_test.outcome == 'success'", s["if"], n)
+
 class ProbeWorkflowTests(unittest.TestCase):
     def test_probe_is_non_gating_and_skips_the_screenshot_phase(self):
         t = (Path(__file__).resolve().parents[2] / ".github/workflows/build-iso.yml").read_text()

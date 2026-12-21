@@ -11,8 +11,10 @@
 | 7 | 10 journal errors per boot, unbaselined | possible hidden faults | capture the list and baseline it |
 | 8 | No physical hardware tested; VirtualBox, Secure Boot, NVIDIA untested | no hardware claims possible | manual procedure in docs/installation/iso-verification.md |
 | 9 | Shutdown phase checks QEMU exit only | clean unmount not proven | add a check of the previous boot's journal for a clean shutdown |
-| 10 | Interactive installer lacked Language/Keyboard/Time & Date screens | requirement not met by the first ISO | modules enabled in the config; confirm in the next ISO's screenshots |
+| 10 | Interactive installer lacked Language/Keyboard/Time & Date screens | requirement partly met | language screen confirmed in the second ISO; confirm keyboard and Time & Date manually |
 | 11 | Installer sidebar shows the Fedora logo/theme; ISO label is `Fedora-S-dvd-x86_64-44` | partial branding | evaluate `bootc-installer` (ADR-005) |
 | 12 | Installed systems point updates at `ghcr.io/lutalica773/obsydian-os:latest`, which exists only after a tagged release | `bootc upgrade` fails until then | publish the first tagged release (parts: the ISO is ~4.6 GB, 3 release assets) |
 | 13 | Install test used a CI kickstart (local registry), not the release kickstart's `%post` | the ghcr switch path is untested | exercise it after the first publish |
 | 14 | VirtualBox users reported "not enough free space" with 25 GB and 200 GB disks | install blocked | hypothesis: installer RAM (embedded ~5 GB image; known Anaconda issue RHEL-80695/94563); CI probe measures the thresholds; collect exact message + VM RAM |
+| 15 | Second ISO's installed-system suite stopped at a too-literal locale check; phases 3-8 did not run | update/rollback unproven for that ISO | re-run after the check fix |
+| 16 | ISO artifact was not uploaded when the install test failed | could not download the ISO | fixed: uploaded with STATUS.txt |

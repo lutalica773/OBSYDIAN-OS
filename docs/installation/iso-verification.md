@@ -22,6 +22,17 @@ Evidence below is from the first ISO run (commit `cc4b0e0`, artifact `iso-test-r
 | Installed system updates from ghcr.io | **not verified**: the image is published only for version tags; until then installed systems point at a package that does not exist | first tagged release |
 | AMD/Intel/NVIDIA hardware, NVMe/SATA | **not verified**; NVIDIA proprietary driver not included | physical machines |
 
+## Second ISO (commit `6a7c72f`, version `0.1.0-dev.6a7c72f`)
+4,616,159,232 bytes, SHA-256 `bf5caed63947211c7475180d41b807dbd5dd2706082be5add454e00e77292bfc`; label `Fedora-S-dvd-x86_64-44`; BIOS + UEFI entries; structure check passed.
+- **Installer now starts with a language screen**: "WELCOME TO OBSYDIAN OS 44. What language would you like to use during the installation process?" (the Localization module fix worked).
+  The Keyboard and Time & Date screens have not yet been seen in a screenshot.
+- **Install test**: the unattended install completed and the installed system booted; 29 of 30 baseline checks passed. The one failure, `default_language_english`, was a
+  check that was too literal (Anaconda now writes `LANG="en_US.UTF-8"` with quotes); fixed and verified against the real shell. Because phase 2 failed, **phases 3-8 (reboot,
+  update, rollback, power loss, shutdown) did not run for this ISO**. They passed for the first ISO's payload; a re-run is needed to confirm for this one.
+- **Workflow problems found**: the resource probe and the ISO artifact upload were skipped because they depended on the install test succeeding, so no ISO could be
+  downloaded from that run and no RAM/disk measurement exists yet. Fixed: the ISO is uploaded whenever its structure check passes, with a `STATUS.txt` stating whether the
+  install test passed; the probe always runs; the run still ends red if the install test fails; nothing is published unless it passed.
+
 ## Manual verification procedure (VirtualBox)
 1. Follow docs/installation/install-virtualbox.md. Record VirtualBox version and host OS.
 2. At the installer: pick a non-English language and a non-US keyboard, pick a timezone, create a user, select the disk. Screenshot each screen.
