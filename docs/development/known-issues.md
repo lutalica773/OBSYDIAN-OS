@@ -15,6 +15,7 @@
 | 11 | Installer sidebar shows the Fedora logo/theme; ISO label is `Fedora-S-dvd-x86_64-44` | partial branding | evaluate `bootc-installer` (ADR-005) |
 | 12 | Installed systems point updates at `ghcr.io/lutalica773/obsydian-os:latest`, which exists only after a tagged release | `bootc upgrade` fails until then | publish the first tagged release (parts: the ISO is ~4.6 GB, 3 release assets) |
 | 13 | Install test used a CI kickstart (local registry), not the release kickstart's `%post` | the ghcr switch path is untested | exercise it after the first publish |
-| 14 | VirtualBox users reported "not enough free space" with 25 GB and 200 GB disks | install blocked | hypothesis: installer RAM (embedded ~5 GB image; known Anaconda issue RHEL-80695/94563); CI probe measures the thresholds; collect exact message + VM RAM |
-| 15 | Second ISO's installed-system suite stopped at a too-literal locale check; phases 3-8 did not run | update/rollback unproven for that ISO | re-run after the check fix |
-| 16 | ISO artifact was not uploaded when the install test failed | could not download the ISO | fixed: uploaded with STATUS.txt |
+| 14 | VirtualBox users reported "not enough free space" with 25 GB and 200 GB disks | install blocked | **not reproduced** by CI installs (3 GB RAM / 16 GB disk pass); suspect the graphical installer's partitioning; need the exact message, the step, and VM RAM/disk settings |
+| 15 | ~~Second ISO's suite stopped at a too-literal locale check~~ | resolved | third ISO passed all 8 phases |
+| 16 | ~~ISO artifact not uploaded when the install test failed~~ | resolved | ISO + STATUS.txt are uploaded whenever the structure check passes |
+| 17 | ISO builds are not reproducible (same commit, different checksum) | cannot verify a build by recompiling | identify by SHA-256; pin packages and set SOURCE_DATE_EPOCH for the installer build later |

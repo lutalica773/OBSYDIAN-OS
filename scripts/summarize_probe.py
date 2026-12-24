@@ -23,11 +23,11 @@ def load(probe_dir: Path) -> list[dict]:
         if inst:
             m = re.search(r"seconds=(\d+)", inst.get("detail", ""))
             secs = int(m.group(1)) if m else None
-        rows.append({"memory_mb": cfg.get("memory_mb"), "disk_gb": cfg.get("disk_gb"),
+        rows.append({"memory_mb": cfg.get("memory_mb"), "disk_gb": cfg.get("disk_gb"), "autopart": cfg.get("autopart", "plain"),
                      "result": inst["status"] if inst else "not-run", "install_seconds": secs,
                      "out_of_space_seen": "out_of_space_in_log=True" in (inst or {}).get("detail", ""),
                      "detail": (inst or {}).get("detail", "")[:200]})
-    return sorted(rows, key=lambda r: (r["memory_mb"] or 0, r["disk_gb"] or 0))
+    return sorted(rows, key=lambda r: (r["memory_mb"] or 0, r["disk_gb"] or 0, r["autopart"]))
 
 def minimums(rows: list[dict]) -> dict:
     ok = [r for r in rows if r["result"] == "pass"]
@@ -36,9 +36,9 @@ def minimums(rows: list[dict]) -> dict:
             "note": "minimum of the combinations that were actually tested, not a proven lower bound"}
 
 def to_markdown(rows: list[dict], mins: dict) -> str:
-    out = ["| RAM (MiB) | Disk (GB) | Result | Install time (s) | Out-of-space in log |", "|---|---|---|---|---|"]
+    out = ["| RAM (MiB) | Disk (GB) | Partitioning | Result | Install time (s) | Out-of-space in log |", "|---|---|---|---|---|---|"]
     for r in rows:
-        out.append(f"| {r['memory_mb']} | {r['disk_gb']} | {r['result']} | {r['install_seconds'] or '-'} | {'yes' if r['out_of_space_seen'] else 'no'} |")
+        out.append(f"| {r['memory_mb']} | {r['disk_gb']} | {r['autopart']} | {r['result']} | {r['install_seconds'] or '-'} | {'yes' if r['out_of_space_seen'] else 'no'} |")
     out += ["", f"Smallest passing RAM among tested: {mins['smallest_passing_memory_mb']} MiB; smallest passing disk: {mins['smallest_passing_disk_gb']} GB.",
             mins["note"]]
     return "\n".join(out) + "\n"

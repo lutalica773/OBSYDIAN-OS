@@ -33,6 +33,24 @@ Evidence below is from the first ISO run (commit `cc4b0e0`, artifact `iso-test-r
   downloaded from that run and no RAM/disk measurement exists yet. Fixed: the ISO is uploaded whenever its structure check passes, with a `STATUS.txt` stating whether the
   install test passed; the probe always runs; the run still ends red if the install test fails; nothing is published unless it passed.
 
+## Third ISO (commit `c4b8150`, version `0.1.0-dev.c4b8150`): first full pass
+- Structure check passed (BIOS + UEFI entries, kernel/initrd, no unattended disk-wiping commands in the kickstart or its `%include` files).
+- The installed system passed **all 8 phases** of the verification suite: boot, baseline branding/security/stability, reboot, update to a newer image,
+  rollback, power loss during an update and recovery, shutdown. (The earlier locale-check failure is fixed.)
+- Resource probe (unattended text-mode installs of the release payload; installs measured, not the graphical installer):
+
+| RAM | Disk | Result | Install time |
+|---|---|---|---|
+| 3072 MiB | 24 GB | pass | 172 s |
+| 4096 MiB | 16 GB | pass | 169 s |
+| 4096 MiB | 24 GB | pass | 165 s |
+| 8192 MiB | 40 GB | pass | 174 s |
+
+  Smallest combination that passed: 3 GiB RAM and 16 GB disk. These are **not proven minimums**: smaller values were not tried, and updates keep two OS copies, so leave headroom.
+  The "not enough free space" error reported in VirtualBox with 25 GB and 200 GB disks is **not reproduced** by these installs (no out-of-space text in any log), so it is
+  not explained by RAM or disk size. The graphical installer's own partitioning is the remaining suspect; CI now also probes the LVM and btrfs schemes and a 200 GB disk.
+- **The ISO is not reproducible**: three builds of the same commit (`6a7c72f`) had three different sizes and checksums. Identify an ISO by its SHA-256, not by the commit.
+
 ## Manual verification procedure (VirtualBox)
 1. Follow docs/installation/install-virtualbox.md. Record VirtualBox version and host OS.
 2. At the installer: pick a non-English language and a non-US keyboard, pick a timezone, create a user, select the disk. Screenshot each screen.

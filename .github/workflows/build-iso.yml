@@ -109,11 +109,11 @@ jobs:
         if: always() && steps.iso_verify.outcome == 'success'
         continue-on-error: true
         run: |
-          for combo in "3072 24" "4096 24" "4096 16" "8192 40"; do
+          for combo in "3072 24 plain" "4096 16 plain" "4096 24 plain" "8192 40 plain" "4096 24 lvm" "4096 24 btrfs" "4096 200 lvm"; do
             set -- $combo
             python3 scripts/iso_install_test.py --iso "${{ steps.v.outputs.iso }}" --key ci_key \
-              --registry "${{ steps.v.outputs.registry }}:latest" --outdir "iso-probe/ram$1-disk$2" \
-              --memory-mb "$1" --disk-gb "$2" --skip-uefi --skip-verify --install-timeout 900 || true
+              --registry "${{ steps.v.outputs.registry }}:latest" --outdir "iso-probe/ram$1-disk$2-$3" \
+              --memory-mb "$1" --disk-gb "$2" --autopart "$3" --skip-uefi --skip-verify --install-timeout 900 || true
           done
           python3 scripts/summarize_probe.py iso-probe
       - uses: actions/upload-artifact@v4

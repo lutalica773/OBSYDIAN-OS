@@ -5,10 +5,10 @@ Check it first: `sha256sum -c OBSYDIAN-OS-<version>-x86_64.iso.sha256`.
 
 1. VirtualBox -> **New**. Name: OBSYDIAN OS. ISO Image: the file above. Type **Linux**, Version **Fedora (64-bit)**.
    Tick *Skip Unattended Installation*.
-2. Hardware: **at least 6144 MB (6 GB) RAM, 8192 MB recommended**, 2+ CPUs. Hard disk: **30 GB or more** (VDI is fine; created empty - nothing to convert).
-   Why: the CI installs succeeded with **6 GB RAM and a 24 GB disk** (the only combination tested so far). The installer keeps working files for the ~5 GB
-   OS image in RAM, so too little RAM shows up as "not enough free space" even on a huge disk. VirtualBox's default (2 GB) is **too small**.
-   The minimum RAM and disk are being measured in CI (`iso-probe`); this page will state them when that run exists.
+2. Hardware: **4096 MB RAM or more (8192 MB recommended)**, 2+ CPUs. Hard disk: **40 GB or more** (VDI is fine; created empty - nothing to convert).
+   Measured in CI (automated text-mode installs): they succeeded with 3 GB RAM / 24 GB disk, 4 GB / 16 GB, 4 GB / 24 GB and 8 GB / 40 GB. The graphical installer
+   uses more memory than those tests and has only been run to its first screens, so the recommendation is deliberately higher than the measured minimum.
+   Updates keep a second copy of the system for rollback, which is why 40 GB is recommended even though a first install fits in much less.
 3. **Settings -> System -> Motherboard: tick "Enable EFI (special OSes only)"** (required: the ISO and installed system boot via UEFI).
 4. Settings -> Display: Graphics Controller **VMSVGA**, video memory 128 MB. Network: NAT is fine.
 5. Start the VM. Choose **Install** in the boot menu. The graphical installer opens (language, keyboard, installation destination,
@@ -17,7 +17,7 @@ Check it first: `sha256sum -c OBSYDIAN-OS-<version>-x86_64.iso.sha256`.
 6. First boot: log in with the account you created. There is no default password; the root account is locked unless you set one.
 
 ## If the installer says "not enough free space"
-1. Check **RAM first**: VM Settings -> System -> Base Memory -> 8192 MB (or at least 6144). Then reboot the VM into the ISO and try again. Changing the disk size does not help if RAM is the cause.
+1. Check **RAM**: VM Settings -> System -> Base Memory -> 8192 MB. (CI installs passed with as little as 3 GB, so RAM alone is unlikely to be the cause, but it is cheap to rule out.)
 2. If you installed on this virtual disk before, the disk is no longer blank: choose the *reclaim space* option in the installer, or create a fresh empty disk.
 3. Make sure EFI is enabled and the ISO is the only optical disk attached.
 4. If it still fails, note **the exact message, the step where it appears (before pressing Begin Installation, or during the install), the VM's RAM and disk size**, and press Ctrl+Alt+F2 in the VM for a shell:

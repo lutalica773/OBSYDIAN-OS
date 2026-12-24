@@ -46,12 +46,16 @@ printf '[[registry]]\\nlocation = "{local}"\\ninsecure = true\\n' > /etc/contain
 %end
 """
 
-def kickstart(mode: str, registry: str, pubkey: str | None = None, local_registry: str = "10.0.2.2:5000") -> str:
+AUTOPART_TYPES = ("plain", "lvm", "btrfs", "thinp")
+
+def kickstart(mode: str, registry: str, pubkey: str | None = None, local_registry: str = "10.0.2.2:5000", autopart: str = "plain") -> str:
     _check_ref(registry)
     if mode == "interactive":
         return POST_COMMON.format(registry=registry)
     if mode != "test":
         raise IsoConfigError(f"unknown mode {mode!r}")
+    if autopart not in AUTOPART_TYPES:
+        raise IsoConfigError(f"unknown autopart type {autopart!r}")
     if not pubkey or not KEY_RE.match(pubkey.strip()):
         raise IsoConfigError("test mode needs a valid single-line SSH public key")
     key = pubkey.strip()
@@ -64,7 +68,7 @@ timezone UTC --utc
 network --bootproto=dhcp --device=link --activate
 zerombr
 clearpart --all --initlabel --disklabel=gpt
-autopart --type=plain
+autopart --type={autopart}
 rootpw --lock
 user --name=obsydian --lock
 user --name=citest --groups=wheel --lock

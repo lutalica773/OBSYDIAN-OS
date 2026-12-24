@@ -81,12 +81,12 @@ def find_ostreecontainer(ks_text: str, resolver=None, seen=None) -> str | None:
                     return found
     return None
 
-def compose_test_kickstart(embedded_ks: str, registry: str, pubkey: str, local_registry: str, resolver=None) -> str:
+def compose_test_kickstart(embedded_ks: str, registry: str, pubkey: str, local_registry: str, resolver=None, autopart: str = "plain") -> str:
     """CI kickstart = our unattended commands + the `ostreecontainer` line that bootc-image-builder generated for this ISO."""
     line = find_ostreecontainer(embedded_ks, resolver)
     if not line:
         raise RuntimeError("the ISO's embedded kickstart has no ostreecontainer line")
-    base = ric.kickstart("test", registry, pubkey, local_registry)
+    base = ric.kickstart("test", registry, pubkey, local_registry, autopart)
     first, _, rest = base.partition("\n")
     ks = f"{first}\n{line}\n{rest}"
     ric.validate(ks.replace(line, "# (ostreecontainer line added by bootc-image-builder)"))
@@ -128,6 +128,7 @@ def main() -> int:
     ap.add_argument("--skip-uefi", action="store_true", help="skip the screenshot boot (resource probes only need the install)")
     ap.add_argument("--memory-mb", type=int, default=6144, help="RAM of the installer VM (CI default 6144, the tested value)")
     ap.add_argument("--disk-gb", type=int, default=24, help="size of the blank target disk")
+    ap.add_argument("--autopart", default="plain", choices=ric.AUTOPART_TYPES, help="partitioning scheme of the CI kickstart (the graphical installer defaults to LVM/btrfs)")
     ap.add_argument("--ovmf-code", default="/usr/share/OVMF/OVMF_CODE_4M.fd")
     ap.add_argument("--ovmf-vars", default="/usr/share/OVMF/OVMF_VARS_4M.fd")
     a = ap.parse_args()
@@ -140,7 +141,7 @@ def main() -> int:
 def _run(a, work: Path) -> int:
     iso, out = Path(a.iso), Path(a.outdir)
     out.mkdir(parents=True, exist_ok=True)
-    report: dict = {"config": {"memory_mb": a.memory_mb, "disk_gb": a.disk_gb}, "phases": []}
+    report: dict = {"config": {"memory_mb": a.memory_mb, "disk_gb": a.disk_gb, "autopart": a.autopart}, "phases": []}
     def phase(name, ok, detail="", **extra):
         report["phases"].append({"name": name, "status": "pass" if ok else "fail", "detail": str(detail)[:500], **extra})
         print(("PASS " if ok else "FAIL ") + name, "" if ok else detail)
@@ -197,7 +198,7 @@ def _run(a, work: Path) -> int:
         def resolve_include(inner: str):
             data = read_from_iso(iso, inner)
             return data if data is not None else read_from_iso(iso, "/" + Path(inner).name)
-        ks = compose_test_kickstart(emb.decode(), a.registry, pubkey, a.local_registry, resolve_include)
+        ks = compose_test_kickstart(emb.decode(), a.registry, pubkey, a.local_registry, resolve_include, a.autopart)
     except Exception as e:                                        # noqa: BLE001
         phase("embedded_kickstart_found", False, e)
         return 1
@@ -236,7 +237,7 @@ def _run(a, work: Path) -> int:
     nospace = bool(re.search(r"no space left on device|not enough (free )?space|insufficient (disk )?space", serial, re.I))
     phase("unattended_install", finished and rc == 0 and not crashed and not nospace,
           f"finished={finished} exit={rc} seconds={int(time.time()-t0)} crashed_in_log={crashed} out_of_space_in_log={nospace} "
-          f"memory_mb={a.memory_mb} disk_gb={a.disk_gb} (see install-serial.log)")
+          f"memory_mb={a.memory_mb} disk_gb={a.disk_gb} autopart={a.autopart} (see install-serial.log)")
     if not (finished and rc == 0):
         return 1
 

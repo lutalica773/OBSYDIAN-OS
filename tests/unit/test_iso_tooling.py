@@ -58,6 +58,14 @@ class IsoConfigTests(unittest.TestCase):
         self.assertIn("user --name=obsydian --lock", ks)
         self.assertNotIn("user --name=obsydian --groups=wheel", ks)
 
+    def test_test_kickstart_partitioning_scheme_is_selectable_and_validated(self):
+        for kind in ("plain", "lvm", "btrfs", "thinp"):
+            ks = ric.kickstart("test", REG, KEY, "10.0.2.2:5000", kind)
+            self.assertIn(f"autopart --type={kind}", ks)
+            ric.validate(ks)
+        with self.assertRaises(ric.IsoConfigError):
+            ric.kickstart("test", REG, KEY, "10.0.2.2:5000", "lvm; reboot")
+
     def test_test_mode_requires_valid_key(self):
         for bad in (None, "", "password", KEY + '"\nroot'):
             with self.assertRaises(ric.IsoConfigError):
@@ -346,7 +354,17 @@ class ProbeSummaryTests(unittest.TestCase):
         self.assertEqual(mins["smallest_passing_memory_mb"], 4096)
         self.assertEqual(mins["smallest_passing_disk_gb"], 24)
         self.assertEqual(self.sp.main([str(self.d)]), 0)
-        self.assertIn("| 3072 | 24 | fail |", (self.d / "probe-summary.md").read_text())
+        self.assertIn("| 3072 | 24 | plain | fail |", (self.d / "probe-summary.md").read_text())
+
+    def test_partitioning_scheme_is_reported_and_old_reports_default_to_plain(self):
+        self.report("a", 4096, 24, "pass", "finished=True seconds=100 out_of_space_in_log=False")
+        (self.d / "b").mkdir()
+        (self.d / "b" / "iso-install-report.json").write_text(json.dumps({"config": {"memory_mb": 4096, "disk_gb": 24, "autopart": "lvm"},
+            "phases": [{"name": "unattended_install", "status": "fail", "detail": "seconds=50 out_of_space_in_log=True"}]}))
+        rows = self.sp.load(self.d)
+        self.assertEqual([r["autopart"] for r in rows], ["lvm", "plain"])
+        self.sp.main([str(self.d)])
+        self.assertIn("| 4096 | 24 | lvm | fail |", (self.d / "probe-summary.md").read_text())
 
     def test_nothing_measured_means_no_claims(self):
         self.assertEqual(self.sp.minimums(self.sp.load(self.d))["smallest_passing_memory_mb"], None)
@@ -393,6 +411,8 @@ class ProbeWorkflowTests(unittest.TestCase):
         self.assertIn("--skip-uefi", step)
         self.assertIn("--skip-verify", step)
         self.assertIn("summarize_probe.py", step)
+        self.assertIn("--autopart", step)
+        self.assertIn("4096 24 lvm", step)
         self.assertIn("iso-probe/", t[t.index("name: iso-test-reports"):t.index("name: iso-test-reports") + 300])
 
 class FakeRunner:
